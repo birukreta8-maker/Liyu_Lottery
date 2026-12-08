@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard • ልዩ እጣ</title>
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --border: #334155;
+            --gold: #facc15;
+            --green: #22c55e;
+            --red: #ef4444;
+            --blue: #38bdf8;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background: var(--bg-main);
+            color: var(--text);
+            padding: 16px;
+            max-width: 900px;
+            margin: 0 auto;
+            padding-bottom: 60px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 14px 18px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+        }
+
+        .top-bar h1 {
+            color: var(--gold);
+            font-size: 20px;
+        }
+
+        .top-bar a {
+            color: var(--blue);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            font-size: 17px;
+            color: var(--gold);
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 5px;
+        }
+
+        .form-control {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 9px 14px;
+            border-radius: 9px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .btn-gold {
+            background: var(--gold);
+            color: #0f172a;
+            width: 100%;
+            padding: 12px;
+            font-size: 15px;
+        }
+
+        .btn-approve {
+            background: var(--green);
+            color: #052e16;
+            margin-right: 6px;
+        }
+
+        .btn-reject {
+            background: var(--red);
+            color: #fff;
+        }
+
+        .btn-draw {
+            background: var(--blue);
+            color: #082f49;
+            margin-top: 10px;
+        }
+
+        .tx-item {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tx-meta {
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .badge-pending {
+            background: rgba(250, 204, 21, 0.2);
+            color: var(--gold);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+        }
+
+        .empty-msg {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        #loginBox {
+            max-width: 380px;
+            margin: 60px auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Admin Login Gate -->
+    <div class="card" id="loginBox">
+        <h2>🔐 አድሚን መግቢያ (Admin Login)</h2>
+        <form onsubmit="adminLogin(event)">
+            <div class="form-group">
+                <label>የአድሚን ስልክ ቁጥር</label>
+                <input type="text" id="admPhone" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>የይለፍ ቃል (Password)</label>
+                <input type="password" id="admPass" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-gold">ወደ ዳሽቦርድ ግባ</button>
+        </form>
+    </div>
+
+    <!-- Main Admin Panel -->
+    <div id="adminPanel" style="display:none;">
+        <div class="top-bar">
+            <h1>🛠 ልዩ እጣ — Admin Panel</h1>
+            <a href="/" target="_blank">← ወደ ዋናው ገጽ ተመለስ</a>
+        </div>
+
+        <!-- 1. Active Round Status -->
+        <div class="card">
+            <h2>📊 የአሁኑ የእጣ ዙር ሁኔታ</h2>
+            <div id="activeRoundBox">በመጫን ላይ...</div>
+        </div>
+
+        <!-- 2. Create New Lottery Round -->
+        <div class="card">
+            <h2>➕ አዲስ የእጣ ዙር ክፈት</h2>
+            <form onsubmit="createRound(event)">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>የዙሩ ርዕስ (Round Title)</label>
+                        <input type="text" id="roundTitle" class="form-control" placeholder="ለምሳሌ: ዙር 1 - ልዩ እጣ" required>
+                    </div>
+                    <div class="form-group">
+                        <label>የሽልማቱ ስም (Prize Name)</label>
+                        <input type="text" id="prizeName" class="form-control" placeholder="ለምሳሌ: 43 ኢንች ስማርት ቴሌቪዥን" required>
+                    </div>
+                    <div class="form-group">
+                        <label>የአንድ ቁጥር ዋጋ (ብር)</label>
+                        <input type="number" id="ticketPrice" class="form-control" value="100" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>ጠቅላላ የቁጥር ብዛት</label>
+                        <input type="number" id="totalNumbers" class="form-control" value="1000" min="2" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-gold">አዲስ እጣ አስጀምር</button>
+            </form>
+        </div>
+
+        <!-- 3. Pending Deposit Requests (Transaction ID verification) -->
+        <div class="card">
+            <h2>📥 የሚጠበቁ Deposit ጥያቄዎች (Transaction Number)</h2>
+            <div id="depositsList">በመጫን ላይ...</div>
+        </div>
+
+        <!-- 4. Pending Withdraw Requests -->
+        <div class="card">
+            <h2>📤 የሚጠበቁ Withdraw ጥያቄዎች</h2>
+            <div id="withdrawsList">በመጫን ላይ...</div>
+        </div>
+    </div>
+
+    <script>
+        async function adminLogin(e) {
+            e.preventDefault();
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    phone: document.getElementById('admPhone').value,
+                    password: document.getElementById('admPass').value
+                })
+            });
+            const data = await res.json();
+            if (data.success && data.user && data.user.is_admin) {
+                document.getElementById('loginBox').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                loadAdminData();
+            } else {
+                alert("የአድሚን መለያ አይደለም ወይም የተሳሳተ መረጃ ነው!");
+            }
+        }
+
+        async function loadAdminData() {
+            const res = await fetch('/api/admin/dashboard');
+            if (res.status === 401 || res.status === 403) {
+                document.getElementById('loginBox').style.display = 'block';
+                document.getElementById('adminPanel').style.display = 'none';
+                return;
+            }
+            const data = await res.json();
+
+            // Active Round
+            const rBox = document.getElementById('activeRoundBox');
+            if (data.round) {
+                const r = data.round;
+                rBox.innerHTML = `
+                    <div class="tx-meta">
+                        <b>ርዕስ:</b> ${r.title} | <b>ሽልማት:</b> ${r.prize_name}<br>
+                        <b>ዋጋ:</b> ${r.ticket_price} ብር | <b>የተያዙ ቁጥሮች:</b> ${data.sold_count} / ${r.total_numbers} | <b>ሁኔታ:</b> ${r.status}<br>
+                        ${r.status === 'completed' ? `<b style="color:var(--gold);">አሸናፊ ቁጥር: #${r.winning_number} — ${r.winner_name} (${r.winner_phone})</b>` : ''}
+                    </div>
+                    ${r.status === 'active' && data.sold_count > 0 ? `<button class="btn btn-draw" onclick="forceDraw(${r.id})">🎲 አሁኑኑ አሸናፊ አውጣ (Draw Now)</button>` : ''}
+                `;
+            } else {
+                rBox.innerHTML = '<p class="empty-msg">ምንም ክፍት የእጣ ዙር የለም። ከታች አዲስ ይክፈቱ።</p>';
+            }
+
+            // Deposits
+            const dList = document.getElementById('depositsList');
+            if (data.pending_deposits && data.pending_deposits.length > 0) {
+                dList.innerHTML = data.pending_deposits.map(tx => `
+                    <div class="tx-item">
+                        <div class="tx-meta">
+                            <b>${tx.user_name}</b> (${tx.user_phone}) <span class="badge-pending">PENDING</span><br>
+                            ዘዴ: <b>${tx.method}</b> | መጠን: <b style="color:var(--green);">${tx.amount} ብር</b><br>
+                            Transaction ID: <b style="color:var(--gold);">${tx.tx_reference}</b>
+                        </div>
+                        <div>
+                            <button class="btn btn-approve" onclick="handleTx(${tx.id}, 'approve')">✔ Approve</button>
+                            <button class="btn btn-reject" onclick="handleTx(${tx.id}, 'reject')">✖ Reject</button>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                dList.innerHTML = '<p class="empty-msg">የሚጠበቅ Deposit የለም።</p>';
+            }
+
+            // Withdraws
+            const wList = document.getElementById('withdrawsList');
+            if (data.pending_withdraws && data.pending_withdraws.length > 0) {
+                wList.innerHTML = data.pending_withdraws.map(tx => `
+                    <div class="tx-item">
+                        <div class="tx-meta">
+                            <b>${tx.user_name}</b> (${tx.user_phone}) <span class="badge-pending">PENDING</span><br>
+                            ዘዴ: <b>${tx.method}</b> | መጠን: <b style="color:var(--gold);">${tx.amount} ብር</b><br>
+                            መቀበያ አካውንት: <b>${tx.tx_reference}</b>
+                        </div>
+                        <div>
+                            <button class="btn btn-approve" onclick="handleTx(${tx.id}, 'approve')">✔ ተልኳል (Approve)</button>
+                            <button class="btn btn-reject" onclick="handleTx(${tx.id}, 'reject')">✖ መልስ (Reject)</button>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                wList.innerHTML = '<p class="empty-msg">የሚጠበቅ Withdraw የለም።</p>';
+            }
+        }
+
+        async function createRound(e) {
+            e.preventDefault();
+            const res = await fetch('/api/admin/create_round', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: document.getElementById('roundTitle').value,
+                    prize_name: document.getElementById('prizeName').value,
+                    ticket_price: parseFloat(document.getElementById('ticketPrice').value),
+                    total_numbers: parseInt(document.getElementById('totalNumbers').value)
+                })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                e.target.reset();
+                loadAdminData();
+            }
+        }
+
+        async function handleTx(txId, action) {
+            const res = await fetch('/api/admin/transaction', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tx_id: txId, action: action })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) loadAdminData();
+        }
+
+        async function forceDraw(roundId) {
+            if (!confirm("የዚህን ዙር አሸናፊ አሁኑኑ ማውጣት ይፈልጋሉ?")) return;
+            const res = await fetch('/api/admin/draw_winner', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ round_id: roundId })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) loadAdminData();
+        }
+    </script>
+</body>
+</html>
