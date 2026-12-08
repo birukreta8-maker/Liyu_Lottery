@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ልዩ እጣ • ልዩ እድል</title>
+    <!-- Telegram Mini App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #273549;
+            --border-color: #334155;
+            --gold: #facc15;
+            --gold-dark: #eab308;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-purple: #a855f7;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 16px;
+            padding-bottom: 50px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Header Banner */
+        .header-banner {
+            background: linear-gradient(145deg, #1e293b, #111827);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 22px 16px;
+            text-align: center;
+            margin-bottom: 18px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+        }
+
+        .app-icon {
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 12px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #a855f7, #f59e0b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+
+        .header-banner h1 {
+            color: var(--gold);
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .header-banner p {
+            color: #c084fc;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+        }
+
+        /* User Status Bar */
+        .user-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            font-size: 13px;
+        }
+
+        .user-bar span b {
+            color: var(--accent-green);
+        }
+
+        /* 6 Menu Cards Grid */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .menu-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.2s;
+        }
+
+        .menu-card:active {
+            transform: scale(0.97);
+        }
+
+        .menu-card:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .menu-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .icon-register { background: rgba(168, 85, 247, 0.18); color: var(--accent-purple); }
+        .icon-balance  { background: rgba(34, 197, 94, 0.18);  color: var(--accent-green); }
+        .icon-deposit  { background: rgba(34, 197, 94, 0.18);  color: #4ade80; }
+        .icon-withdraw { background: rgba(250, 204, 21, 0.18); color: var(--gold); }
+        .icon-history  { background: rgba(56, 189, 248, 0.18); color: var(--accent-blue); }
+        .icon-rules    { background: rgba(148, 163, 184, 0.18); color: #e2e8f0; }
+
+        .menu-info h3 {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .menu-info p {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Active Prize & Progress Section */
+        .prize-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+
+        .prize-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--accent-green);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .badge.completed {
+            background: rgba(250, 204, 21, 0.2);
+            color: var(--gold);
+        }
+
+        .prize-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--gold);
+            margin-bottom: 6px;
+        }
+
+        .prize-meta {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .progress-container {
+            background: #0f172a;
+            border-radius: 10px;
+            height: 12px;
+            overflow: hidden;
+            margin-bottom: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, var(--accent-green), var(--gold));
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Winner Announcement Box */
+        .winner-banner {
+            background: linear-gradient(135deg, rgba(250, 204, 21, 0.15), rgba(34, 197, 94, 0.15));
+            border: 2px solid var(--gold);
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+            margin-bottom: 18px;
+            display: none;
+        }
+
+        .winner-banner h2 {
+            color: var(--gold);
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .winner-number-circle {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--gold);
+            color: #0f172a;
+            font-size: 24px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px auto;
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.6);
+        }
+
+        .winner-details {
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        /* 1 - 1000 Numbers Dashboard */
+        .board-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 16px;
+        }
+
+        .board-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 8px;
+        }
+
+        .board-header h3 {
+            font-size: 16px;
+        }
+
+        .search-input {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 7px 12px;
+            border-radius: 10px;
+            width: 135px;
+            font-size: 13px;
+        }
+
+        .legend {
+            display: flex;
+            gap: 14px;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+        }
+
+        .numbers-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            max-height: 430px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .num-btn {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 11px 0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.15s;
+        }
+
+        .num-btn:hover:not(.taken) {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        .num-btn.taken {
+            background: rgba(239, 68, 68, 0.18);
+            border-color: rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+
+        .num-btn.mine {
+            background: rgba(34, 197, 94, 0.25);
+            border-color: var(--accent-green);
+            color: #86efac;
+            text-decoration: none;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000;
+        }
+
+        .modal-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .form-control {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 11px 12px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: var(--gold);
+            color: #0f172a;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        .btn-primary:hover {
+            background: var(--gold-dark);
+        }
+
+        .account-info-box {
+            background: #0f172a;
+            border: 1px dashed var(--gold);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 14px;
+        }
+
+        .list-item {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: #0f172a;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .tab-btn.active {
+            background: var(--gold);
+            color: #0f172a;
+            border-color: var(--gold);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Brand Header -->
+    <div class="header-banner">
+        <div class="app-icon">🎯</div>
+        <h1>ልዩ እጣ • ልዩ እድል</h1>
+        <p>LIYU ETA • 1 - 1,000 LUCKY DRAW</p>
+    </div>
+
+    <!-- Logged-in User Status -->
+    <div class="user-bar" id="userBar">
+        <span id="userGreeting">👤 እንግዳ (Guest)</span>
+        <span>ቀሪ ሂሳብ: <b id="headerBalance">0.00 ብር</b></span>
+    </div>
+
+    <!-- 6 Main Menu Cards -->
+    <div class="menu-grid">
+        <div class="menu-card" onclick="openModal('authModal')">
+            <div class="menu-icon icon-register">📝</div>
+            <div class="menu-info">
+                <h3 style="color: #c084fc;">Register</h3>
+                <p>ይመዝገቡ / ይግቡ</p>
+            </div>
+        </div>
+
+        <div class="menu-card" onclick="showBalance()">
+            <div class="menu-icon icon-balance">💰</div>
+            <div class="menu-info">
+                <h3 style="color: #4ade80;">Balance</h3>
+                <p>ሂሳብ ይመልከቱ</p>
+            </div>
+        </div>
+
+        <div class="menu-card" onclick="openModal('depositModal')">
+            <div class="menu-icon icon-deposit">📥</div>
+            <div class="menu-info">
+                <h3 style="color: #22c55e;">Deposit</h3>
+                <p>ብር ይጫኑ (Tele/CBE)</p>
+            </div>
+        </div>
+
+        <div class="menu-card" onclick="openModal('withdrawModal')">
+            <div class="menu-icon icon-withdraw">📤</div>
+            <div class="menu-info">
+                <h3 style="color: #facc15;">Withdraw</h3>
+                <p>ገንዘብ ያውጡ (Tele/CBE)</p>
+            </div>
+        </div>
+
+        <div class="menu-card" onclick="openHistory()">
+            <div class="menu-icon icon-history">📜</div>
+            <div class="menu-info">
+                <h3 style="color: #38bdf8;">History</h3>
+                <p>የእጣ እና ክፍያ ታሪክ</p>
+            </div>
+        </div>
+
+        <div class="menu-card" onclick="openModal('rulesModal')">
+            <div class="menu-icon icon-rules">📖</div>
+            <div class="menu-info">
+                <h3 style="color: #e2e8f0;">Rules</h3>
+                <p>የጨዋታ መመሪያዎች</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Winner Display Box (Shown when 1,000 tickets complete) -->
+    <div class="winner-banner" id="winnerBanner">
+        <h2>🎉 የዚህ ዙር አሸናፊ ወጥቷል! 🎉</h2>
+        <div class="winner-number-circle" id="winNumberDisplay">000</div>
+        <div class="winner-details">
+            <div>🏆 <b>ሽልማት:</b> <span id="winPrizeDisplay">-</span></div>
+            <div>👤 <b>ሙሉ ስም:</b> <span id="winNameDisplay">-</span></div>
+            <div>📞 <b>ስልክ ቁጥር:</b> <span id="winPhoneDisplay">-</span></div>
+        </div>
+    </div>
+
+    <!-- Current Active Lottery Info -->
+    <div class="prize-box">
+        <div class="prize-header">
+            <span class="badge" id="roundStatusBadge">● ክፍት እጣ</span>
+            <span style="font-size: 13px; color: var(--gold); font-weight: 700;" id="ticketPriceLabel">1 ቁጥር = 100 ብር</span>
+        </div>
+        <div class="prize-title" id="roundTitle">በመጫን ላይ...</div>
+        <div class="prize-meta" id="prizeDesc">ሽልማት: -</div>
+        
+        <div class="progress-container">
+            <div class="progress-bar" id="soldProgressBar"></div>
+        </div>
+        <div class="progress-text">
+            <span id="soldCountText">የተያዙ: 0 / 1000</span>
+            <span id="remainingCountText">ቀሪ: 1000</span>
+        </div>
+    </div>
+
+    <!-- 1 to 1000 Numbers Dashboard -->
+    <div class="board-section">
+        <div class="board-header">
+            <h3>ቁጥር ይምረጡ (1 - 1000)</h3>
+            <input type="number" id="numberSearch" class="search-input" placeholder="ቁጥር ፈልግ..." min="1" max="1000" oninput="filterNumbers()">
+        </div>
+
+        <div class="legend">
+            <span><i class="dot" style="background:#0f172a; border:1px solid #334155;"></i> ክፍት</span>
+            <span><i class="dot" style="background:#22c55e;"></i> የእርስዎ</span>
+            <span><i class="dot" style="background:#ef4444;"></i> የተያዘ</span>
+        </div>
+
+        <div class="numbers-grid" id="numbersGrid"></div>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- 1. Register / Login Modal -->
+    <div class="modal-overlay" id="authModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>መመዝገቢያ / መግቢያ</h3>
+                <button class="close-btn" onclick="closeModal('authModal')">&times;</button>
+            </div>
+            <div class="tabs">
+                <button class="tab-btn active" id="tabRegBtn" onclick="switchAuthTab('register')">አዲስ ምዝገባ (Register)</button>
+                <button class="tab-btn" id="tabLogBtn" onclick="switchAuthTab('login')">መግቢያ (Login)</button>
+            </div>
+
+            <form id="registerForm" onsubmit="submitRegister(event)">
+                <div class="form-group">
+                    <label>ሙሉ ስም (አሸናፊ ሲሆኑ የሚታይ ስም)</label>
+                    <input type="text" id="regName" class="form-control" placeholder="ለምሳሌ: አበበ ከበደ" required>
+                </div>
+                <div class="form-group">
+                    <label>ስልክ ቁጥር</label>
+                    <input type="tel" id="regPhone" class="form-control" placeholder="09..." required>
+                </div>
+                <div class="form-group">
+                    <label>የይለፍ ቃል (Password)</label>
+                    <input type="password" id="regPass" class="form-control" placeholder="******" required>
+                </div>
+                <button type="submit" class="btn-primary">ይመዝገቡ</button>
+            </form>
+
+            <form id="loginForm" style="display:none;" onsubmit="submitLogin(event)">
+                <div class="form-group">
+                    <label>ስልክ ቁጥር</label>
+                    <input type="tel" id="logPhone" class="form-control" placeholder="09..." required>
+                </div>
+                <div class="form-group">
+                    <label>የይለፍ ቃል (Password)</label>
+                    <input type="password" id="logPass" class="form-control" placeholder="******" required>
+                </div>
+                <button type="submit" class="btn-primary">ይግቡ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Deposit Modal (Transaction Number) -->
+    <div class="modal-overlay" id="depositModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>ብር ማስገቢያ (Deposit)</h3>
+                <button class="close-btn" onclick="closeModal('depositModal')">&times;</button>
+            </div>
+            <div class="account-info-box">
+                <b style="color: var(--gold);">መጀመሪያ ከታች ባሉት አካውንቶች ብር ያስገቡ፦</b><br>
+                📱 <b>Telebirr:</b> <span id="adminTelebirr">0911000000 (ስም)</span><br>
+                🏦 <b>CBE:</b> <span id="adminCbe">1000123456789 (ስም)</span><br>
+                <small style="color: var(--text-muted);">ከላኩ በኋላ የደረሰኝ ቁጥሩን (Transaction ID) ከታች ያስገቡ።</small>
+            </div>
+            <form onsubmit="submitDeposit(event)">
+                <div class="form-group">
+                    <label>የክፍያ አማራጭ</label>
+                    <select id="depMethod" class="form-control">
+                        <option value="Telebirr">Telebirr (ቴሌብር)</option>
+                        <option value="CBE">CBE (ንግድ ባንክ)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>የላኩት የብር መጠን (ETB)</label>
+                    <input type="number" id="depAmount" class="form-control" placeholder="ለምሳሌ: 100" min="10" required>
+                </div>
+                <div class="form-group">
+                    <label>Transaction Number (የደረሰኝ ቁጥር)</label>
+                    <input type="text" id="depTxId" class="form-control" placeholder="ለምሳሌ: BGH789XYZ" required>
+                </div>
+                <button type="submit" class="btn-primary">ክፍያውን አረጋግጥ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Withdraw Modal -->
+    <div class="modal-overlay" id="withdrawModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>ገንዘብ ማውጫ (Withdraw)</h3>
+                <button class="close-btn" onclick="closeModal('withdrawModal')">&times;</button>
+            </div>
+            <form onsubmit="submitWithdraw(event)">
+                <div class="form-group">
+                    <label>መቀበያ መንገድ</label>
+                    <select id="withMethod" class="form-control">
+                        <option value="Telebirr">Telebirr (ቴሌብር)</option>
+                        <option value="CBE">CBE (ንግድ ባንክ)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>የሚያወጡት ብር መጠን</label>
+                    <input type="number" id="withAmount" class="form-control" placeholder="ለምሳሌ: 200" min="50" required>
+                </div>
+                <div class="form-group">
+                    <label>የእርስዎ ስልክ ቁጥር ወይም የባንክ አካውንት እና ሙሉ ስም</label>
+                    <input type="text" id="withAccount" class="form-control" placeholder="09... / 1000... (ሙሉ ስም)" required>
+                </div>
+                <button type="submit" class="btn-primary">የወጪ ጥያቄ ላክ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. History Modal -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>የጨዋታ እና ክፍያ ታሪክ (History)</h3>
+                <button class="close-btn" onclick="closeModal('historyModal')">&times;</button>
+            </div>
+            <div id="historyContent">በመጫን ላይ...</div>
+        </div>
+    </div>
+
+    <!-- 5. Rules Modal -->
+    <div class="modal-overlay" id="rulesModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>የጨዋታ መመሪያዎች (Rules)</h3>
+                <button class="close-btn" onclick="closeModal('rulesModal')">&times;</button>
+            </div>
+            <div style="font-size: 14px; line-height: 1.7; color: #e2e8f0;">
+                <p>1. በመጀመሪያ ትክክለኛ <b>ሙሉ ስም</b> እና <b>ስልክ ቁጥር</b> በመጠቀም ይመዝገቡ።</p>
+                <p>2. በ <b>Deposit</b> በኩል በቴሌብር ወይም በንግድ ባንክ ብር ገቢ አድርገው <b>Transaction Number</b> ያስገቡ።</p>
+                <p>3. ከ <b>1 እስከ 1,000</b> ካሉት ክፍት ቁጥሮች ውስጥ የሚፈልጉትን ቁጥር ይምረጡ (1 ቁጥር = 100 ብር)። አንድ ሰው ከአንድ በላይ ቁጥር መያዝ ይችላል።</p>
+                <p>4. 1,000ውም ቁጥሮች ተቆርጠው ሲያልቁ ሲስተሙ በራሱ ከ1 እስከ 1,000 አንድ አሸናፊ ቁጥር ያወጣል።</p>
+                <p>5. የአሸናፊው ቁጥር፣ ሙሉ ስም እና ስልክ ቁጥር በቀጥታ ስክሪኑ ላይ ይታያል፤ ሽልማቱም ወዲያውኑ ይረከባል።</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Confirm Ticket Purchase Modal -->
+    <div class="modal-overlay" id="buyModal">
+        <div class="modal-box" style="text-align: center;">
+            <div class="modal-header">
+                <h3>ቁጥር መግዣ</h3>
+                <button class="close-btn" onclick="closeModal('buyModal')">&times;</button>
+            </div>
+            <p style="font-size: 15px; margin-bottom: 10px;">ቁጥር <b id="selectedNumText" style="color: var(--gold); font-size: 22px;">#0</b> መያዝ ይፈልጋሉ?</p>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">ከቀሪ ሂሳብዎ ላይ <b id="confirmPriceText">100</b> ብር ይቀነሳል።</p>
+            <button class="btn-primary" onclick="confirmBuyTicket()">አዎ፣ ቁጥሩን ያዝ</button>
+        </div>
+    </div>
+
+    <script>
+        // Telegram Mini App Setup
+        const tg = window.Telegram ? window.Telegram.WebApp : null;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+        }
+
+        let currentUser = null;
+        let currentRound = null;
+        let takenNumbers = [];
+        let myNumbers = [];
+        let selectedNumberToBuy = null;
+
+        // Modal Controls
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        function switchAuthTab(tab) {
+            if (tab === 'register') {
+                document.getElementById('registerForm').style.display = 'block';
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('tabRegBtn').classList.add('active');
+                document.getElementById('tabLogBtn').classList.remove('active');
+            } else {
+                document.getElementById('registerForm').style.display = 'none';
+                document.getElementById('loginForm').style.display = 'block';
+                document.getElementById('tabLogBtn').classList.add('active');
+                document.getElementById('tabRegBtn').classList.remove('active');
+            }
+        }
+
+        // Load Initial Data from Backend
+        async function loadAppState() {
+            try {
+                const tgId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : '';
+                const res = await fetch(`/api/state?telegram_id=${tgId}`);
+                const data = await res.json();
+
+                if (data.payment_accounts) {
+                    document.getElementById('adminTelebirr').innerText = data.payment_accounts.telebirr;
+                    document.getElementById('adminCbe').innerText = data.payment_accounts.cbe;
+                }
+
+                if (data.user) {
+                    currentUser = data.user;
+                    document.getElementById('userGreeting').innerText = `👤 ${currentUser.full_name}`;
+                    document.getElementById('headerBalance').innerText = `${currentUser.balance.toFixed(2)} ብር`;
+                }
+
+                if (data.round) {
+                    currentRound = data.round;
+                    takenNumbers = data.taken_numbers || [];
+                    myNumbers = data.my_numbers || [];
+                    updateRoundUI();
+                    renderNumbersGrid();
+                }
+            } catch (err) {
+                console.error("Failed to load state:", err);
+                renderNumbersGrid(); // Render 1-1000 fallback
+            }
+        }
+
+        function updateRoundUI() {
+            if (!currentRound) return;
+            document.getElementById('roundTitle').innerText = currentRound.title;
+            document.getElementById('prizeDesc').innerText = `🏆 ሽልማት: ${currentRound.prize_name}`;
+            document.getElementById('ticketPriceLabel').innerText = `1 ቁጥር = ${currentRound.ticket_price} ብር`;
+            document.getElementById('confirmPriceText').innerText = currentRound.ticket_price;
+
+            const sold = takenNumbers.length;
+            const total = currentRound.total_numbers || 1000;
+            const percent = Math.min(100, (sold / total) * 100);
+
+            document.getElementById('soldProgressBar').style.width = `${percent}%`;
+            document.getElementById('soldCountText').innerText = `የተያዙ: ${sold} / ${total}`;
+            document.getElementById('remainingCountText').innerText = `ቀሪ: ${total - sold}`;
+
+            const badge = document.getElementById('roundStatusBadge');
+            const winnerBanner = document.getElementById('winnerBanner');
+
+            if (currentRound.status === 'completed' && currentRound.winning_number) {
+                badge.innerText = '✔ ተጠናቋል';
+                badge.classList.add('completed');
+                winnerBanner.style.display = 'block';
+                document.getElementById('winNumberDisplay').innerText = currentRound.winning_number;
+                document.getElementById('winPrizeDisplay').innerText = currentRound.prize_name;
+                document.getElementById('winNameDisplay').innerText = currentRound.winner_name;
+                document.getElementById('winPhoneDisplay').innerText = currentRound.winner_phone;
+            } else {
+                badge.innerText = '● ክፍት እጣ';
+                badge.classList.remove('completed');
+                winnerBanner.style.display = 'none';
+            }
+        }
+
+        function renderNumbersGrid(filterVal = '') {
+            const grid = document.getElementById('numbersGrid');
+            grid.innerHTML = '';
+            const total = currentRound ? currentRound.total_numbers : 1000;
+
+            for (let i = 1; i <= total; i++) {
+                if (filterVal && !i.toString().includes(filterVal)) continue;
+
+                const btn = document.createElement('div');
+                btn.className = 'num-btn';
+                btn.innerText = i;
+
+                if (myNumbers.includes(i)) {
+                    btn.classList.add('taken', 'mine');
+                } else if (takenNumbers.includes(i)) {
+                    btn.classList.add('taken');
+                } else {
+                    btn.onclick = () => promptBuyTicket(i);
+                }
+
+                grid.appendChild(btn);
+            }
+        }
+
+        function filterNumbers() {
+            const val = document.getElementById('numberSearch').value.trim();
+            renderNumbersGrid(val);
+        }
+
+        function promptBuyTicket(num) {
+            if (!currentUser) {
+                alert("ቁጥር ለመያዝ በመጀመሪያ Register በመንካት ይመዝገቡ ወይም ይግቡ!");
+                openModal('authModal');
+                return;
+            }
+            if (currentRound && currentRound.status !== 'active') {
+                alert("ይህ ዙር ተጠናቋል! አዲስ ዙር እስኪከፈት ይጠብቁ።");
+                return;
+            }
+            selectedNumberToBuy = num;
+            document.getElementById('selectedNumText').innerText = `#${num}`;
+            openModal('buyModal');
+        }
+
+        async function confirmBuyTicket() {
+            if (!selectedNumberToBuy) return;
+            try {
+                const res = await fetch('/api/buy_ticket', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ number: selectedNumberToBuy })
+                });
+                const data = await res.json();
+                closeModal('buyModal');
+                alert(data.message);
+                if (data.success) {
+                    loadAppState();
+                }
+            } catch (err) {
+                alert("ስህተት ተፈጥሯል፣ እባክዎ ደግመው ይሞክሩ።");
+            }
+        }
+
+        // Auth Submissions
+        async function submitRegister(e) {
+            e.preventDefault();
+            const tgId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? String(tg.initDataUnsafe.user.id) : null;
+            const payload = {
+                full_name: document.getElementById('regName').value,
+                phone: document.getElementById('regPhone').value,
+                password: document.getElementById('regPass').value,
+                telegram_id: tgId
+            };
+            const res = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                closeModal('authModal');
+                loadAppState();
+            }
+        }
+
+        async function submitLogin(e) {
+            e.preventDefault();
+            const payload = {
+                phone: document.getElementById('logPhone').value,
+                password: document.getElementById('logPass').value
+            };
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                closeModal('authModal');
+                loadAppState();
+            }
+        }
+
+        // Deposit & Withdraw Submissions
+        async function submitDeposit(e) {
+            e.preventDefault();
+            if (!currentUser) { alert("መጀመሪያ ይግቡ!"); return; }
+            const payload = {
+                method: document.getElementById('depMethod').value,
+                amount: parseFloat(document.getElementById('depAmount').value),
+                tx_reference: document.getElementById('depTxId').value
+            };
+            const res = await fetch('/api/deposit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                closeModal('depositModal');
+                e.target.reset();
+            }
+        }
+
+        async function submitWithdraw(e) {
+            e.preventDefault();
+            if (!currentUser) { alert("መጀመሪያ ይግቡ!"); return; }
+            const payload = {
+                method: document.getElementById('withMethod').value,
+                amount: parseFloat(document.getElementById('withAmount').value),
+                tx_reference: document.getElementById('withAccount').value
+            };
+            const res = await fetch('/api/withdraw', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                closeModal('withdrawModal');
+                e.target.reset();
+                loadAppState();
+            }
+        }
+
+        function showBalance() {
+            if (!currentUser) {
+                alert("ሂሳብዎን ለማየት መጀመሪያ ይግቡ!");
+                openModal('authModal');
+                return;
+            }
+            alert(`👤 ${currentUser.full_name}\n💰 ቀሪ ሂሳብዎ: ${currentUser.balance.toFixed(2)} ብር\n🎟 በዚህ ዙር የያዟቸው ቁጥሮች: ${myNumbers.length > 0 ? myNumbers.join(', ') : 'የለም'}`);
+        }
+
+        async function openHistory() {
+            if (!currentUser) {
+                alert("ታሪክ ለማየት መጀመሪያ ይግቡ!");
+                openModal('authModal');
+                return;
+            }
+            openModal('historyModal');
+            const box = document.getElementById('historyContent');
+            box.innerHTML = 'በመጫን ላይ...';
+
+            const res = await fetch('/api/history');
+            const data = await res.json();
+
+            let html = '<h4 style="color:var(--gold); margin-bottom:8px;">የገዟቸው ቁጥሮች</h4>';
+            if (data.tickets && data.tickets.length > 0) {
+                data.tickets.forEach(t => {
+                    html += `<div class="list-item">🎟 <b>ቁጥር #${t.number}</b> — ${t.round_title} <br><small style="color:var(--text-muted);">${t.date}</small></div>`;
+                });
+            } else {
+                html += '<p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">እስካሁን የገዙት ቁጥር የለም።</p>';
+            }
+
+            html += '<h4 style="color:var(--accent-blue); margin:12px 0 8px;">የክፍያ ታሪክ (Deposit / Withdraw)</h4>';
+            if (data.transactions && data.transactions.length > 0) {
+                data.transactions.forEach(tx => {
+                    const color = tx.status === 'approved' ? '#4ade80' : (tx.status === 'rejected' ? '#ef4444' : '#facc15');
+                    html += `<div class="list-item">💳 <b>${tx.type.toUpperCase()}</b> (${tx.method}) — <b>${tx.amount} ብር</b><br>
+                             Ref: ${tx.ref} | ሁኔታ: <b style="color:${color};">${tx.status}</b></div>`;
+                });
+            } else {
+                html += '<p style="font-size:13px; color:var(--text-muted);">የክፍያ ታሪክ የለም።</p>';
+            }
+
+            box.innerHTML = html;
+        }
+
+        // Auto refresh every 10 seconds to keep numbers & winner live
+        loadAppState();
+        setInterval(loadAppState, 10000);
+    </script>
+</body>
+</html>
