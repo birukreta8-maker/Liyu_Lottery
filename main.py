@@ -1,5 +1,7 @@
+import json
 import os
 import random
+import urllib.request
 from flask import Flask, render_template, request, jsonify, session
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -15,7 +17,7 @@ app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'None' if is_production else 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = is_production
 
-# Database Config (Render PostgreSQL 18 - liyu-lottery-db)
+# Database Config (Render PostgreSQL - liyu-lottery-db)
 DEFAULT_PG_URL = (
     'postgresql://liyu_lottery_db_user:7atFo7HTeIoREk8qHjjk7gTzcOvhczbl'
     '@dpg-dcckr368bjmc73fuksug-a/liyu_lottery_db'
@@ -37,11 +39,22 @@ PAYMENT_ACCOUNTS = {
     'cbe': os.environ.get('CBE_ACCOUNT', '1000189918155')
 }
 
+TELEGRAM_BOT_TOKEN = (os.environ.get('TELEGRAM_BOT_TOKEN') or '').strip()
+
 db.init_app(app)
 
 
+class Broadcast(db.Model):
+    __tablename__ = 'broadcasts'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(160), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    sent_count = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+
 def ensure_schema_updates():
-    """Safely add 2nd/3rd prize columns if upgrading an existing database."""
+    """Safely add 2nd/3rd prize and user active status columns if upgrading."""
     alter_statements = [
         "ALTER TABLE lottery_rounds ADD COLUMN second_prize_name VARCHAR(150)",
         "ALTER TABLE lottery_rounds ADD COLUMN second_prize_cash FLOAT DEFAULT 20000.0",
@@ -53,6 +66,7 @@ def ensure_schema_updates():
         "ALTER TABLE lottery_rounds ADD COLUMN third_winning_number INTEGER",
         "ALTER TABLE lottery_rounds ADD COLUMN third_winner_name VARCHAR(120)",
         "ALTER TABLE lottery_rounds ADD COLUMN third_winner_phone VARCHAR(30)",
+        "ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE",
     ]
     for stmt in alter_statements:
         try:
@@ -79,8 +93,10 @@ def init_db_and_defaults():
             is_admin=True
         )
         db.session.add(admin_user)
-    elif not admin_user.is_admin:
+    else:
         admin_user.is_admin = True
+        if hasattr(admin_user, 'is_active') and admin_user.is_active is None:
+            admin_user.is_active = True
 
     active_round = LotteryRound.query.filter_by(status='active').first()
     if not active_round and LotteryRound.query.count() == 0:
@@ -97,11 +113,11 @@ def init_db_and_defaults():
         )
         db.session.add(first_round)
     elif active_round:
-        active_round.prize_name = '43 inch television'
-        active_round.second_prize_name = '20,000 ብር'
-        active_round.second_prize_cash = 20000.0
-        active_round.third_prize_name = '5,000 ብር'
-        active_round.third_prize_cash = 5000.0
+        active_round.prize_name = active_round.prize_name or '43 inch television'
+        active_round.second_prize_name = active_round.second_prize_name or '20,000 ብር'
+        active_round.second_prize_cash = active_round.second_prize_cash or 20000.0
+        active_round.third_prize_name = active_round.third_prize_name or '5,000 ብር'
+        active_round.third_prize_cash = active_round.third_prize_cash or 5000.0
 
     db.session.commit()
 
@@ -110,11 +126,40 @@ with app.app_context():
     init_db_and_defaults()
 
 
+def is_user_active(user):
+    if not user:
+        return False
+    val = getattr(user, 'is_active', True)
+    return True if val is None else bool(val)
+
+
 def get_current_user():
     user_id = session.get('user_id')
     if not user_id:
         return None
     return db.session.get(User, user_id)
+
+
+def send_telegram_message(chat_id, text_body):
+    if not TELEGRAM_BOT_TOKEN or not chat_id:
+        return False
+    try:
+        url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+        payload = json.dumps({
+            'chat_id': str(chat_id),
+            'text': text_body,
+            'parse_mode': 'HTML'
+        }).encode('utf-8')
+        req = urllib.request.Request(
+            url,
+            data=payload,
+            headers={'Content-Type': 'application/json'},
+            method='POST'
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
 
 
 def draw_winner_for_round(round_obj):
@@ -209,6 +254,8 @@ def api_state():
         if user:
             my_numbers = [t.number for t in round_tickets if t.user_id == user.id]
 
+    latest_broadcasts = Broadcast.query.order_by(Broadcast.id.desc()).limit(5).all()
+
     return jsonify({
         'payment_accounts': PAYMENT_ACCOUNTS,
         'user': {
@@ -216,7 +263,8 @@ def api_state():
             'full_name': user.full_name,
             'phone': user.phone,
             'balance': round(float(user.balance), 2),
-            'is_admin': user.is_admin
+            'is_admin': user.is_admin,
+            'is_active': is_user_active(user)
         } if user else None,
         'round': {
             'id': current_round.id,
@@ -239,7 +287,15 @@ def api_state():
             'third_winner_phone': current_round.third_winner_phone
         } if current_round else None,
         'taken_numbers': taken_numbers,
-        'my_numbers': my_numbers
+        'my_numbers': my_numbers,
+        'broadcasts': [
+            {
+                'id': b.id,
+                'title': b.title,
+                'message': b.message,
+                'created_at': b.created_at.strftime('%Y-%m-%d %H:%M') if b.created_at else ''
+            } for b in latest_broadcasts
+        ]
     })
 
 
@@ -269,6 +325,9 @@ def api_register():
         balance=0.0,
         is_admin=False
     )
+    if hasattr(new_user, 'is_active'):
+        new_user.is_active = True
+
     db.session.add(new_user)
     db.session.commit()
 
@@ -286,6 +345,9 @@ def api_login():
     if not user or not check_password_hash(user.password_hash, password):
         return jsonify({'success': False, 'message': 'ስልክ ቁጥር ወይም የይለፍ ቃል የተሳሳተ ነው።'}), 401
 
+    if not is_user_active(user) and not user.is_admin:
+        return jsonify({'success': False, 'message': 'መለያዎ ለጊዜው ታግዷል። እባክዎ አድሚኑን ያነጋግሩ።'}), 403
+
     session['user_id'] = user.id
     return jsonify({
         'success': True,
@@ -295,9 +357,16 @@ def api_login():
             'full_name': user.full_name,
             'phone': user.phone,
             'balance': round(float(user.balance), 2),
-            'is_admin': user.is_admin
+            'is_admin': user.is_admin,
+            'is_active': is_user_active(user)
         }
     })
+
+
+@app.route('/api/logout', methods=['POST'])
+def api_logout():
+    session.pop('user_id', None)
+    return jsonify({'success': True, 'message': 'ወጥተዋል።'})
 
 
 @app.route('/api/buy_ticket', methods=['POST'])
@@ -305,6 +374,9 @@ def api_buy_ticket():
     user = get_current_user()
     if not user:
         return jsonify({'success': False, 'message': 'ቁጥር ለመያዝ መጀመሪያ ይመዝገቡ ወይም ይግቡ።'}), 401
+
+    if not is_user_active(user):
+        return jsonify({'success': False, 'message': 'መለያዎ አክቲቭ አይደለም።'}), 403
 
     data = request.get_json() or {}
     try:
@@ -359,6 +431,9 @@ def api_deposit():
     if not user:
         return jsonify({'success': False, 'message': 'መጀመሪያ ይግቡ።'}), 401
 
+    if not is_user_active(user):
+        return jsonify({'success': False, 'message': 'መለያዎ አክቲቭ አይደለም።'}), 403
+
     data = request.get_json() or {}
     method = (data.get('method') or '').strip()
     tx_reference = (data.get('tx_reference') or '').strip()
@@ -395,6 +470,9 @@ def api_withdraw():
     user = get_current_user()
     if not user:
         return jsonify({'success': False, 'message': 'መጀመሪያ ይግቡ።'}), 401
+
+    if not is_user_active(user):
+        return jsonify({'success': False, 'message': 'መለያዎ አክቲቭ አይደለም።'}), 403
 
     data = request.get_json() or {}
     method = (data.get('method') or '').strip()
@@ -441,7 +519,7 @@ def api_history():
         tickets_data.append({
             'number': t.number,
             'round_title': r.title if r else f'ዙር #{t.round_id}',
-            'date': t.purchased_at.strftime('%Y-%m-%d %H:%M')
+            'date': t.purchased_at.strftime('%Y-%m-%d %H:%M') if t.purchased_at else ''
         })
 
     user_txs = Transaction.query.filter_by(user_id=user.id).order_by(Transaction.id.desc()).all()
@@ -502,6 +580,54 @@ def admin_dashboard():
         Transaction.query.filter_by(tx_type='withdraw', status='pending').order_by(Transaction.id.asc()).all()
     ]
 
+    # Registered Users with Full Details, Active Status, Balance & History
+    all_users = User.query.order_by(User.id.desc()).all()
+    users_list = []
+    for u in all_users:
+        u_tickets = Ticket.query.filter_by(user_id=u.id).order_by(Ticket.id.desc()).all()
+        ticket_history = []
+        for tk in u_tickets:
+            rnd = db.session.get(LotteryRound, tk.round_id)
+            ticket_history.append({
+                'number': tk.number,
+                'round_title': rnd.title if rnd else f'ዙር #{tk.round_id}',
+                'date': tk.purchased_at.strftime('%Y-%m-%d %H:%M') if tk.purchased_at else ''
+            })
+
+        u_txs = Transaction.query.filter_by(user_id=u.id).order_by(Transaction.id.desc()).all()
+        tx_history = [{
+            'type': tx.tx_type,
+            'method': tx.method,
+            'amount': round(float(tx.amount), 2),
+            'ref': tx.tx_reference,
+            'status': tx.status,
+            'date': tx.created_at.strftime('%Y-%m-%d %H:%M') if getattr(tx, 'created_at', None) else ''
+        } for tx in u_txs]
+
+        users_list.append({
+            'id': u.id,
+            'full_name': u.full_name,
+            'phone': u.phone,
+            'telegram_id': u.telegram_id or '-',
+            'balance': round(float(u.balance), 2),
+            'is_admin': bool(u.is_admin),
+            'is_active': is_user_active(u),
+            'created_at': u.created_at.strftime('%Y-%m-%d %H:%M') if getattr(u, 'created_at', None) else '-',
+            'tickets_count': len(ticket_history),
+            'ticket_history': ticket_history,
+            'tx_history': tx_history
+        })
+
+    broadcasts_list = [
+        {
+            'id': b.id,
+            'title': b.title,
+            'message': b.message,
+            'sent_count': b.sent_count,
+            'created_at': b.created_at.strftime('%Y-%m-%d %H:%M') if b.created_at else ''
+        } for b in Broadcast.query.order_by(Broadcast.id.desc()).limit(15).all()
+    ]
+
     return jsonify({
         'round': {
             'id': current_round.id,
@@ -525,7 +651,10 @@ def admin_dashboard():
         'sold_count': sold_count,
         'taken_tickets': taken_tickets_data,
         'pending_deposits': pending_deposits,
-        'pending_withdraws': pending_withdraws
+        'pending_withdraws': pending_withdraws,
+        'users': users_list,
+        'broadcasts': broadcasts_list,
+        'telegram_bot_configured': bool(TELEGRAM_BOT_TOKEN)
     })
 
 
@@ -630,6 +759,71 @@ def admin_draw_winner():
         'success': True,
         'message': f'1ኛ: #{round_obj.winning_number} ({round_obj.winner_name}) | 2ኛ: #{round_obj.second_winning_number or "-"} | 3ኛ: #{round_obj.third_winning_number or "-"}'
     })
+
+
+@app.route('/api/admin/user_status', methods=['POST'])
+def admin_toggle_user_status():
+    admin_user, err = require_admin()
+    if err:
+        return err
+
+    data = request.get_json() or {}
+    user_id = data.get('user_id')
+    target_user = db.session.get(User, user_id)
+    if not target_user:
+        return jsonify({'success': False, 'message': 'ተጠቃሚው አልተገኘም።'}), 404
+
+    if target_user.id == admin_user.id:
+        return jsonify({'success': False, 'message': 'የራስዎን አድሚን ስታተስ መቀየር አይችሉም።'}), 400
+
+    new_status = not is_user_active(target_user)
+    if hasattr(target_user, 'is_active'):
+        target_user.is_active = new_status
+        db.session.commit()
+
+    status_label = 'Active' if new_status else 'Suspended'
+    return jsonify({'success': True, 'message': f'የ {target_user.full_name} ሁኔታ ወደ {status_label} ተቀይሯል።'})
+
+
+@app.route('/api/admin/broadcast', methods=['POST'])
+def admin_send_broadcast():
+    _, err = require_admin()
+    if err:
+        return err
+
+    data = request.get_json() or {}
+    title = (data.get('title') or '').strip()
+    message = (data.get('message') or '').strip()
+
+    if not title or not message:
+        return jsonify({'success': False, 'message': 'እባክዎ የብሮድካስት ርዕስ እና መልዕክት ያስገቡ።'}), 400
+
+    users_with_tg = User.query.filter(User.telegram_id.isnot(None)).all()
+    tg_sent = 0
+    formatted_msg = f"📢 <b>{title}</b>\n\n{message}"
+
+    for u in users_with_tg:
+        if u.telegram_id and is_user_active(u):
+            if send_telegram_message(u.telegram_id, formatted_msg):
+                tg_sent += 1
+
+    total_users = User.query.count()
+    recorded_count = tg_sent if tg_sent > 0 else total_users
+
+    b = Broadcast(
+        title=title,
+        message=message,
+        sent_count=recorded_count
+    )
+    db.session.add(b)
+    db.session.commit()
+
+    if TELEGRAM_BOT_TOKEN:
+        msg_out = f'ብሮድካስት ተልኳል! በቴሌግራም የደረሳቸው: {tg_sent} ተጠቃሚዎች (በድረ-ገጹ ላይ ለሁሉም ታትሟል)።'
+    else:
+        msg_out = 'ብሮድካስት በተሳካ ሁኔታ ተመዝግቦ በሲስተሙ ተሰራጭቷል። (የቴሌግራም Bot ለመላክ TELEGRAM_BOT_TOKEN ያስገቡ)።'
+
+    return jsonify({'success': True, 'message': msg_out})
 
 
 if __name__ == '__main__':
