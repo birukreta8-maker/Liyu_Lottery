@@ -33,8 +33,8 @@
             background-color: var(--bg-main);
             color: var(--text-main);
             padding: 16px;
-            padding-bottom: 50px;
-            max-width: 600px;
+            padding-bottom: 60px;
+            max-width: 640px;
             margin: 0 auto;
         }
 
@@ -45,7 +45,7 @@
             border-radius: 18px;
             padding: 22px 16px;
             text-align: center;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
         }
 
@@ -85,16 +85,17 @@
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 12px;
-            padding: 10px 14px;
+            padding: 11px 14px;
             margin-bottom: 16px;
             font-size: 13px;
+            gap: 8px;
         }
 
         .user-bar span b {
             color: var(--accent-green);
         }
 
-        /* 6 Menu Cards Grid */
+        /* Menu Cards Grid */
         .menu-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -111,7 +112,7 @@
             align-items: center;
             gap: 12px;
             cursor: pointer;
-            transition: transform 0.15s, background 0.2s;
+            transition: transform 0.15s, background 0.2s, border-color 0.2s;
         }
 
         .menu-card:active {
@@ -120,6 +121,12 @@
 
         .menu-card:hover {
             background: var(--bg-card-hover);
+        }
+
+        .menu-card.admin-card {
+            grid-column: span 2;
+            border-color: rgba(250, 204, 21, 0.45);
+            background: linear-gradient(145deg, rgba(250, 204, 21, 0.08), var(--bg-card));
         }
 
         .menu-icon {
@@ -139,6 +146,7 @@
         .icon-withdraw { background: rgba(250, 204, 21, 0.18); color: var(--gold); }
         .icon-history  { background: rgba(56, 189, 248, 0.18); color: var(--accent-blue); }
         .icon-rules    { background: rgba(148, 163, 184, 0.18); color: #e2e8f0; }
+        .icon-admin    { background: rgba(250, 204, 21, 0.22); color: var(--gold); }
 
         .menu-info h3 {
             font-size: 15px;
@@ -363,10 +371,14 @@
             border: 1px solid var(--border-color);
             border-radius: 18px;
             width: 100%;
-            max-width: 420px;
+            max-width: 440px;
             padding: 20px;
-            max-height: 85vh;
+            max-height: 88vh;
             overflow-y: auto;
+        }
+
+        .modal-box.wide {
+            max-width: 560px;
         }
 
         .modal-header {
@@ -458,12 +470,81 @@
             color: var(--text-muted);
             cursor: pointer;
             font-weight: 600;
+            font-size: 13px;
         }
 
         .tab-btn.active {
             background: var(--gold);
             color: #0f172a;
             border-color: var(--gold);
+        }
+
+        /* Admin Panel Inside Front Page */
+        .admin-section {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .admin-section h4 {
+            color: var(--gold);
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .admin-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .tx-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .tx-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn-approve {
+            background: var(--accent-green);
+            color: #052e16;
+        }
+
+        .btn-reject {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        .btn-draw {
+            background: var(--accent-blue);
+            color: #082f49;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 480px) {
+            .admin-grid-2 {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -482,7 +563,7 @@
         <span>ቀሪ ሂሳብ: <b id="headerBalance">0.00 ብር</b></span>
     </div>
 
-    <!-- 6 Main Menu Cards -->
+    <!-- Main Menu Cards -->
     <div class="menu-grid">
         <div class="menu-card" onclick="openModal('authModal')">
             <div class="menu-icon icon-register">📝</div>
@@ -529,6 +610,15 @@
             <div class="menu-info">
                 <h3 style="color: #e2e8f0;">Rules</h3>
                 <p>የጨዋታ መመሪያዎች</p>
+            </div>
+        </div>
+
+        <!-- Integrated Admin Panel Trigger on Front Page -->
+        <div class="menu-card admin-card" onclick="openAdminPanel()">
+            <div class="menu-icon icon-admin">🛠</div>
+            <div class="menu-info">
+                <h3 style="color: var(--gold);">Admin Panel (አድሚን ፓኔል)</h3>
+                <p>አዲስ እጣ መክፈቻ • Deposit/Withdraw ማጽደቂያ • አሸናፊ ማውጫ</p>
             </div>
         </div>
     </div>
@@ -645,7 +735,7 @@
                 </div>
                 <div class="form-group">
                     <label>የላኩት የብር መጠን (ETB)</label>
-                    <input type="number" id="depAmount" class="form-control" placeholder="ለምሳሌ: 100" min="10" required>
+                    <input type="number" id="depAmount" class="form-control" placeholder="ለምሳሌ: 100" min="10" step="0.01" required>
                 </div>
                 <div class="form-group">
                     <label>Transaction Number (የደረሰኝ ቁጥር)</label>
@@ -673,7 +763,7 @@
                 </div>
                 <div class="form-group">
                     <label>የሚያወጡት ብር መጠን</label>
-                    <input type="number" id="withAmount" class="form-control" placeholder="ለምሳሌ: 200" min="50" required>
+                    <input type="number" id="withAmount" class="form-control" placeholder="ለምሳሌ: 200" min="50" step="0.01" required>
                 </div>
                 <div class="form-group">
                     <label>የእርስዎ ስልክ ቁጥር ወይም የባንክ አካውንት እና ሙሉ ስም</label>
@@ -722,6 +812,77 @@
             <p style="font-size: 15px; margin-bottom: 10px;">ቁጥር <b id="selectedNumText" style="color: var(--gold); font-size: 22px;">#0</b> መያዝ ይፈልጋሉ?</p>
             <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">ከቀሪ ሂሳብዎ ላይ <b id="confirmPriceText">100</b> ብር ይቀነሳል።</p>
             <button class="btn-primary" onclick="confirmBuyTicket()">አዎ፣ ቁጥሩን ያዝ</button>
+        </div>
+    </div>
+
+    <!-- 7. Integrated Admin Panel Modal on Front Page -->
+    <div class="modal-overlay" id="adminModal">
+        <div class="modal-box wide">
+            <div class="modal-header">
+                <h3 style="color: var(--gold);">🛠 Admin Panel • ልዩ እጣ</h3>
+                <button class="close-btn" onclick="closeModal('adminModal')">&times;</button>
+            </div>
+
+            <!-- Admin Login inside Front Page Modal -->
+            <div id="frontAdminLoginBox">
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+                    የአድሚን ፓነል ለመጠቀም የአድሚን ስልክ እና የይለፍ ቃል ያስገቡ፦
+                </p>
+                <form onsubmit="frontAdminLogin(event)">
+                    <div class="form-group">
+                        <label>የአድሚን ስልክ ቁጥር</label>
+                        <input type="tel" id="frontAdmPhone" class="form-control" placeholder="09..." required>
+                    </div>
+                    <div class="form-group">
+                        <label>የይለፍ ቃል (Password)</label>
+                        <input type="password" id="frontAdmPass" class="form-control" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="btn-primary">ወደ አድሚን ፓነል ግባ</button>
+                </form>
+            </div>
+
+            <!-- Admin Controls inside Front Page Modal -->
+            <div id="frontAdminContent" style="display:none;">
+                <div class="admin-section">
+                    <h4>📊 የአሁኑ የእጣ ዙር</h4>
+                    <div id="frontAdminRoundInfo" style="font-size: 13px; line-height: 1.55;">በመጫን ላይ...</div>
+                </div>
+
+                <div class="admin-section">
+                    <h4>➕ አዲስ የእጣ ዙር ክፈት</h4>
+                    <form onsubmit="frontCreateRound(event)">
+                        <div class="admin-grid-2">
+                            <div class="form-group">
+                                <label>የዙሩ ርዕስ</label>
+                                <input type="text" id="admRoundTitle" class="form-control" placeholder="ዙር 2 • ልዩ እጣ" required>
+                            </div>
+                            <div class="form-group">
+                                <label>ሽልማት</label>
+                                <input type="text" id="admPrizeName" class="form-control" placeholder="ስማርት ቴሌቪዥን" required>
+                            </div>
+                            <div class="form-group">
+                                <label>የአንድ ቁጥር ዋጋ (ብር)</label>
+                                <input type="number" id="admTicketPrice" class="form-control" value="100" min="1" step="0.01" required>
+                            </div>
+                            <div class="form-group">
+                                <label>ጠቅላላ ቁጥር</label>
+                                <input type="number" id="admTotalNumbers" class="form-control" value="1000" min="2" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary">አዲስ እጣ አስጀምር</button>
+                    </form>
+                </div>
+
+                <div class="admin-section">
+                    <h4>📥 የሚጠበቁ Deposit ጥያቄዎች (Transaction ID)</h4>
+                    <div id="frontDepositsList">በመጫን ላይ...</div>
+                </div>
+
+                <div class="admin-section">
+                    <h4>📤 የሚጠበቁ Withdraw ጥያቄዎች</h4>
+                    <div id="frontWithdrawsList">በመጫን ላይ...</div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -776,7 +937,7 @@
                 if (data.user) {
                     currentUser = data.user;
                     document.getElementById('userGreeting').innerText = `👤 ${currentUser.full_name}`;
-                    document.getElementById('headerBalance').innerText = `${currentUser.balance.toFixed(2)} ብር`;
+                    document.getElementById('headerBalance').innerText = `${Number(currentUser.balance).toFixed(2)} ብር`;
                 }
 
                 if (data.round) {
@@ -788,7 +949,7 @@
                 }
             } catch (err) {
                 console.error("Failed to load state:", err);
-                renderNumbersGrid(); // Render 1-1000 fallback
+                renderNumbersGrid();
             }
         }
 
@@ -980,7 +1141,7 @@
                 openModal('authModal');
                 return;
             }
-            alert(`👤 ${currentUser.full_name}\n💰 ቀሪ ሂሳብዎ: ${currentUser.balance.toFixed(2)} ብር\n🎟 በዚህ ዙር የያዟቸው ቁጥሮች: ${myNumbers.length > 0 ? myNumbers.join(', ') : 'የለም'}`);
+            alert(`👤 ${currentUser.full_name}\n💰 ቀሪ ሂሳብዎ: ${Number(currentUser.balance).toFixed(2)} ብር\n🎟 በዚህ ዙር የያዟቸው ቁጥሮች: ${myNumbers.length > 0 ? myNumbers.join(', ') : 'የለም'}`);
         }
 
         async function openHistory() {
@@ -1017,6 +1178,141 @@
             }
 
             box.innerHTML = html;
+        }
+
+        // ================= FRONT-PAGE ADMIN PANEL FUNCTIONS =================
+
+        async function openAdminPanel() {
+            openModal('adminModal');
+            await loadFrontAdminData();
+        }
+
+        async function frontAdminLogin(e) {
+            e.preventDefault();
+            const phone = document.getElementById('frontAdmPhone').value.trim();
+            const password = document.getElementById('frontAdmPass').value;
+
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone, password })
+            });
+            const data = await res.json();
+
+            if (data.success && data.user && data.user.is_admin) {
+                await loadAppState();
+                await loadFrontAdminData();
+            } else {
+                alert("የአድሚን መለያ አይደለም ወይም የተሳሳተ መረጃ ነው!");
+            }
+        }
+
+        async function loadFrontAdminData() {
+            const res = await fetch('/api/admin/dashboard');
+            if (res.status === 401 || res.status === 403) {
+                document.getElementById('frontAdminLoginBox').style.display = 'block';
+                document.getElementById('frontAdminContent').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('frontAdminLoginBox').style.display = 'none';
+            document.getElementById('frontAdminContent').style.display = 'block';
+            const data = await res.json();
+
+            const rBox = document.getElementById('frontAdminRoundInfo');
+            if (data.round) {
+                const r = data.round;
+                rBox.innerHTML = `
+                    <b>ርዕስ:</b> ${r.title} | <b>ሽልማት:</b> ${r.prize_name}<br>
+                    <b>ዋጋ:</b> ${r.ticket_price} ብር | <b>የተያዙ:</b> ${data.sold_count} / ${r.total_numbers} | <b>ሁኔታ:</b> ${r.status}<br>
+                    ${r.status === 'completed' ? `<div style="color:var(--gold); margin-top:4px;"><b>አሸናፊ #${r.winning_number}: ${r.winner_name} (${r.winner_phone})</b></div>` : ''}
+                    ${r.status === 'active' && data.sold_count > 0 ? `<button class="btn-sm btn-draw" onclick="frontDrawWinner(${r.id})">🎲 አሁኑኑ አሸናፊ አውጣ</button>` : ''}
+                `;
+            } else {
+                rBox.innerHTML = 'ክፍት የእጣ ዙር የለም።';
+            }
+
+            const dList = document.getElementById('frontDepositsList');
+            if (data.pending_deposits && data.pending_deposits.length > 0) {
+                dList.innerHTML = data.pending_deposits.map(tx => `
+                    <div class="tx-card">
+                        <b>${tx.user_name}</b> (${tx.user_phone}) — <b style="color:#4ade80;">${tx.amount} ብር</b> (${tx.method})<br>
+                        Transaction ID: <b style="color:var(--gold);">${tx.tx_reference}</b>
+                        <div class="tx-actions">
+                            <button class="btn-sm btn-approve" onclick="frontHandleTx(${tx.id}, 'approve')">✔ Approve</button>
+                            <button class="btn-sm btn-reject" onclick="frontHandleTx(${tx.id}, 'reject')">✖ Reject</button>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                dList.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">የሚጠበቅ Deposit የለም።</p>';
+            }
+
+            const wList = document.getElementById('frontWithdrawsList');
+            if (data.pending_withdraws && data.pending_withdraws.length > 0) {
+                wList.innerHTML = data.pending_withdraws.map(tx => `
+                    <div class="tx-card">
+                        <b>${tx.user_name}</b> (${tx.user_phone}) — <b style="color:var(--gold);">${tx.amount} ብር</b> (${tx.method})<br>
+                        አካውንት: <b>${tx.tx_reference}</b>
+                        <div class="tx-actions">
+                            <button class="btn-sm btn-approve" onclick="frontHandleTx(${tx.id}, 'approve')">✔ Approve</button>
+                            <button class="btn-sm btn-reject" onclick="frontHandleTx(${tx.id}, 'reject')">✖ Reject</button>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                wList.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">የሚጠበቅ Withdraw የለም።</p>';
+            }
+        }
+
+        async function frontCreateRound(e) {
+            e.preventDefault();
+            const res = await fetch('/api/admin/create_round', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: document.getElementById('admRoundTitle').value,
+                    prize_name: document.getElementById('admPrizeName').value,
+                    ticket_price: parseFloat(document.getElementById('admTicketPrice').value),
+                    total_numbers: parseInt(document.getElementById('admTotalNumbers').value)
+                })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                e.target.reset();
+                await loadFrontAdminData();
+                await loadAppState();
+            }
+        }
+
+        async function frontHandleTx(txId, action) {
+            const res = await fetch('/api/admin/transaction', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tx_id: txId, action: action })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                await loadFrontAdminData();
+                await loadAppState();
+            }
+        }
+
+        async function frontDrawWinner(roundId) {
+            if (!confirm("የዚህን ዙር አሸናፊ አሁኑኑ ማውጣት ይፈልጋሉ?")) return;
+            const res = await fetch('/api/admin/draw_winner', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ round_id: roundId })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                await loadFrontAdminData();
+                await loadAppState();
+            }
         }
 
         // Auto refresh every 10 seconds to keep numbers & winner live
