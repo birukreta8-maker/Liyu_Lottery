@@ -15,15 +15,23 @@ app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'None' if is_production else 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = is_production
 
-# Database Config
-database_url = os.environ.get('DATABASE_URL', 'sqlite:///liyu_eta.db')
+# Database Config (Render PostgreSQL 18 - liyu-lottery-db)
+DEFAULT_PG_URL = (
+    'postgresql://liyu_lottery_db_user:7atFo7HTeIoREk8qHjjk7gTzcOvhczbl'
+    '@dpg-dcckr368bjmc73fuksug-a/liyu_lottery_db'
+)
+database_url = (os.environ.get('DATABASE_URL') or DEFAULT_PG_URL).strip()
 if database_url.startswith('postgres://'):
     database_url = database_url.replace('postgres://', 'postgresql://', 1)
 
 app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_pre_ping': True,
+    'pool_recycle': 300,
+}
 
-# Updated Payment Accounts (Telebirr & CBE)
+# Payment Accounts (Telebirr & CBE)
 PAYMENT_ACCOUNTS = {
     'telebirr': os.environ.get('TELEBIRR_ACCOUNT', '0914657022'),
     'cbe': os.environ.get('CBE_ACCOUNT', '1000189918155')
@@ -89,7 +97,6 @@ def init_db_and_defaults():
         )
         db.session.add(first_round)
     elif active_round:
-        # Update active round prizes to the new 1st, 2nd, 3rd structure
         active_round.prize_name = '43 inch television'
         active_round.second_prize_name = '20,000 ብር'
         active_round.second_prize_cash = 20000.0
@@ -115,7 +122,6 @@ def draw_winner_for_round(round_obj):
     if not tickets:
         return False
 
-    # Pick up to 3 distinct winning tickets (1st, 2nd, 3rd)
     sample_count = min(3, len(tickets))
     winners = random.sample(tickets, sample_count)
 
@@ -462,7 +468,18 @@ def admin_dashboard():
     if not current_round:
         current_round = LotteryRound.query.order_by(LotteryRound.id.desc()).first()
 
-    sold_count = Ticket.query.filter_by(round_id=current_round.id).count() if current_round else 0
+    taken_tickets_data = []
+    if current_round:
+        round_tickets = Ticket.query.filter_by(round_id=current_round.id).order_by(Ticket.number.asc()).all()
+        for t in round_tickets:
+            u = db.session.get(User, t.user_id)
+            taken_tickets_data.append({
+                'number': t.number,
+                'user_name': u.full_name if u else 'Unknown',
+                'user_phone': u.phone if u else ''
+            })
+
+    sold_count = len(taken_tickets_data)
 
     def serialize_tx(tx):
         u = db.session.get(User, tx.user_id)
@@ -506,6 +523,7 @@ def admin_dashboard():
             'third_winner_phone': current_round.third_winner_phone
         } if current_round else None,
         'sold_count': sold_count,
+        'taken_tickets': taken_tickets_data,
         'pending_deposits': pending_deposits,
         'pending_withdraws': pending_withdraws
     })
