@@ -30,9 +30,9 @@
             background: var(--bg-main);
             color: var(--text);
             padding: 16px;
-            max-width: 980px;
+            max-width: 1020px;
             margin: 0 auto;
-            padding-bottom: 64px;
+            padding-bottom: 68px;
         }
 
         .top-bar {
@@ -78,6 +78,32 @@
             text-decoration: underline;
         }
 
+        .stats-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .stat-val {
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--gold);
+        }
+
         .card {
             background: var(--bg-card);
             border: 1px solid var(--border);
@@ -92,6 +118,11 @@
             margin-bottom: 14px;
             border-bottom: 1px solid var(--border);
             padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
         .grid-2 {
@@ -121,18 +152,23 @@
             font-size: 14px;
         }
 
+        textarea.form-control {
+            min-height: 90px;
+            resize: vertical;
+        }
+
         .form-control:focus {
             outline: none;
             border-color: var(--gold);
         }
 
         .btn {
-            padding: 9px 14px;
+            padding: 8px 13px;
             border-radius: 9px;
             border: none;
             font-weight: 700;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 12.5px;
             transition: opacity 0.15s ease, transform 0.1s ease;
         }
 
@@ -171,6 +207,12 @@
             margin-top: 12px;
         }
 
+        .btn-outline {
+            background: transparent;
+            color: var(--blue);
+            border: 1px solid var(--border);
+        }
+
         .round-summary {
             background: var(--bg-soft);
             border: 1px solid var(--border);
@@ -206,12 +248,16 @@
             line-height: 1.6;
         }
 
-        .tx-item {
+        .tx-item,
+        .user-card {
             background: var(--bg-soft);
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 12px 14px;
             margin-bottom: 10px;
+        }
+
+        .tx-item {
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
@@ -219,18 +265,80 @@
             gap: 10px;
         }
 
+        .user-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
         .tx-meta {
             font-size: 13px;
             line-height: 1.6;
         }
 
-        .badge-pending {
-            background: rgba(250, 204, 21, 0.2);
-            color: var(--gold);
+        .badge {
             padding: 2px 8px;
             border-radius: 6px;
             font-size: 11px;
+            font-weight: 700;
             margin-left: 6px;
+        }
+
+        .badge-pending {
+            background: rgba(250, 204, 21, 0.2);
+            color: var(--gold);
+        }
+
+        .badge-active {
+            background: rgba(34, 197, 94, 0.18);
+            color: var(--green);
+        }
+
+        .badge-suspended {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+        }
+
+        .badge-admin {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--blue);
+        }
+
+        .user-history-panel {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border);
+            font-size: 12.5px;
+            line-height: 1.55;
+        }
+
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .history-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .history-box h4 {
+            font-size: 12.5px;
+            color: var(--blue);
+            margin-bottom: 6px;
         }
 
         .empty-msg {
@@ -251,6 +359,12 @@
             border-radius: 8px;
             padding: 5px 9px;
             font-size: 12px;
+        }
+
+        .search-input {
+            max-width: 260px;
+            padding: 7px 11px;
+            font-size: 13px;
         }
 
         #inlineLoginBox {
@@ -286,6 +400,26 @@
                 <a href="/" target="_blank">← ዋና ገጽ</a>
                 <a href="/admin/login">Admin Login Page</a>
                 <button onclick="loadAdminData()">↻ አድስ</button>
+            </div>
+        </div>
+
+        <!-- Quick Summary Strip -->
+        <div class="stats-strip">
+            <div class="stat-box">
+                <div class="stat-label">ጠቅላላ የተመዘገቡ ተጠቃሚዎች</div>
+                <div class="stat-val" id="statTotalUsers">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">አክቲቭ (Active) ተጠቃሚዎች</div>
+                <div class="stat-val" id="statActiveUsers" style="color:var(--green);">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">ጠቅላላ የተጠቃሚዎች ሂሳብ</div>
+                <div class="stat-val" id="statTotalBalance">0 ብር</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">የተያዙ ቁጥሮች (Current Round)</div>
+                <div class="stat-val" id="statSoldTickets" style="color:var(--blue);">0</div>
             </div>
         </div>
 
@@ -340,9 +474,40 @@
             <h2>📤 የሚጠበቁ Withdraw ጥያቄዎች</h2>
             <div id="withdrawsList">በመጫን ላይ...</div>
         </div>
+
+        <!-- 5. User Registration Tracker (Full Info, Active Status, Balance & History) -->
+        <div class="card">
+            <h2>
+                <span>👥 የተመዝጋቢዎች መከታተያ (Users, Status, Balance & History)</span>
+                <input type="text" id="userSearchInput" class="form-control search-input" placeholder="በስም ወይም በስልክ ፈልግ..." oninput="renderUsersList()">
+            </h2>
+            <div id="usersTrackerList">በመጫን ላይ...</div>
+        </div>
+
+        <!-- 6. Broadcast Center -->
+        <div class="card">
+            <h2>📢 ብሮድካስት መልዕክት ማስተላለፊያ (Broadcast)</h2>
+            <form onsubmit="sendBroadcast(event)">
+                <div class="form-group">
+                    <label>የማስታወቂያ / ብሮድካስት ርዕስ</label>
+                    <input type="text" id="broadcastTitle" class="form-control" placeholder="ለምሳሌ: አዲስ ዙር እጣ ተጀምሯል!" required>
+                </div>
+                <div class="form-group">
+                    <label>መልዕክት (Message)</label>
+                    <textarea id="broadcastMessage" class="form-control" placeholder="ለተጠቃሚዎች የሚተላለፍ መልዕክት እዚህ ይጻፉ..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-gold">📢 ብሮድካስት ላክ</button>
+            </form>
+            <div style="margin-top:16px;">
+                <h3 style="font-size:14px; color:var(--blue); margin-bottom:8px;">የተላኩ ብሮድካስቶች ታሪክ</h3>
+                <div id="broadcastsHistoryList">በመጫን ላይ...</div>
+            </div>
+        </div>
     </div>
 
     <script>
+        let cachedUsers = [];
+
         async function inlineAdminLogin(e) {
             e.preventDefault();
             const res = await fetch('/api/login', {
@@ -359,8 +524,90 @@
                 document.getElementById('adminPanel').style.display = 'block';
                 loadAdminData();
             } else {
-                alert("የአድሚን መለያ አይደለም ወይም የተሳሳተ መረጃ ነው!");
+                alert(data.message || "የአድሚን መለያ አይደለም ወይም የተሳሳተ መረጃ ነው!");
             }
+        }
+
+        function renderUsersList() {
+            const q = (document.getElementById('userSearchInput')?.value || '').trim().toLowerCase();
+            const container = document.getElementById('usersTrackerList');
+            const filtered = cachedUsers.filter(u => {
+                if (!q) return true;
+                return (u.full_name || '').toLowerCase().includes(q) ||
+                       (u.phone || '').toLowerCase().includes(q) ||
+                       String(u.telegram_id || '').toLowerCase().includes(q);
+            });
+
+            if (!filtered.length) {
+                container.innerHTML = '<p class="empty-msg">ምንም ተጠቃሚ አልተገኘም።</p>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(u => {
+                const statusBadge = u.is_active
+                    ? '<span class="badge badge-active">ACTIVE</span>'
+                    : '<span class="badge badge-suspended">SUSPENDED</span>';
+                const roleBadge = u.is_admin
+                    ? '<span class="badge badge-admin">ADMIN</span>'
+                    : '';
+
+                const ticketsHtml = u.ticket_history && u.ticket_history.length
+                    ? u.ticket_history.map(tk => `<div>• <b>#${tk.number}</b> — ${tk.round_title} <span style="color:var(--muted);">(${tk.date})</span></div>`).join('')
+                    : '<div class="empty-msg">የተገዛ ቁጥር የለም።</div>';
+
+                const txHtml = u.tx_history && u.tx_history.length
+                    ? u.tx_history.map(tx => `<div>• <b>${tx.type.toUpperCase()}</b> (${tx.method}): <b>${tx.amount} ብር</b> — <span style="color:var(--gold);">${tx.status}</span> <span style="color:var(--muted);">[${tx.ref}]</span></div>`).join('')
+                    : '<div class="empty-msg">የክፍያ ታሪክ የለም።</div>';
+
+                const toggleBtnText = u.is_active ? 'አግድ (Suspend)' : 'አንቃ (Activate)';
+
+                return `
+                    <div class="user-card">
+                        <div class="user-top">
+                            <div class="tx-meta">
+                                <b>${u.full_name}</b> (${u.phone}) ${statusBadge}${roleBadge}<br>
+                                ቀሪ ሂሳብ: <b style="color:var(--green);">${Number(u.balance).toFixed(2)} ብር</b> |
+                                የተያዙ ቁጥሮች: <b>${u.tickets_count}</b> |
+                                TG ID: <b>${u.telegram_id}</b> |
+                                የተመዘገበበት: <b>${u.created_at}</b>
+                            </div>
+                            <div class="user-actions">
+                                <button class="btn btn-outline" onclick="toggleUserHistory(${u.id})">📜 ሂስቶሪ (History)</button>
+                                ${!u.is_admin ? `<button class="btn ${u.is_active ? 'btn-reject' : 'btn-approve'}" onclick="toggleUserStatus(${u.id})">${toggleBtnText}</button>` : ''}
+                            </div>
+                        </div>
+                        <div class="user-history-panel" id="userHistory_${u.id}">
+                            <div class="history-grid">
+                                <div class="history-box">
+                                    <h4>🎟 የቁጥር ግዢ ታሪክ (Tickets)</h4>
+                                    ${ticketsHtml}
+                                </div>
+                                <div class="history-box">
+                                    <h4>💳 የ Deposit / Withdraw ታሪክ</h4>
+                                    ${txHtml}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleUserHistory(userId) {
+            const el = document.getElementById(`userHistory_${userId}`);
+            if (!el) return;
+            el.style.display = (el.style.display === 'block') ? 'none' : 'block';
+        }
+
+        async function toggleUserStatus(userId) {
+            const res = await fetch('/api/admin/user_status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: userId })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) loadAdminData();
         }
 
         async function loadAdminData() {
@@ -374,6 +621,16 @@
             document.getElementById('inlineLoginBox').style.display = 'none';
             document.getElementById('adminPanel').style.display = 'block';
             const data = await res.json();
+
+            // Summary strip
+            cachedUsers = data.users || [];
+            const activeCount = cachedUsers.filter(u => u.is_active).length;
+            const totalBal = cachedUsers.reduce((acc, u) => acc + Number(u.balance || 0), 0);
+
+            document.getElementById('statTotalUsers').textContent = cachedUsers.length;
+            document.getElementById('statActiveUsers').textContent = activeCount;
+            document.getElementById('statTotalBalance').textContent = `${totalBal.toFixed(2)} ብር`;
+            document.getElementById('statSoldTickets').textContent = data.sold_count || 0;
 
             // 1. Active Round
             const rBox = document.getElementById('activeRoundBox');
@@ -427,7 +684,7 @@
                 dList.innerHTML = data.pending_deposits.map(tx => `
                     <div class="tx-item">
                         <div class="tx-meta">
-                            <b>${tx.user_name}</b> (${tx.user_phone}) <span class="badge-pending">PENDING</span><br>
+                            <b>${tx.user_name}</b> (${tx.user_phone}) <span class="badge badge-pending">PENDING</span><br>
                             ዘዴ: <b>${tx.method}</b> | መጠን: <b style="color:var(--green);">${tx.amount} ብር</b><br>
                             Transaction ID: <b style="color:var(--gold);">${tx.tx_reference}</b>
                         </div>
@@ -447,7 +704,7 @@
                 wList.innerHTML = data.pending_withdraws.map(tx => `
                     <div class="tx-item">
                         <div class="tx-meta">
-                            <b>${tx.user_name}</b> (${tx.user_phone}) <span class="badge-pending">PENDING</span><br>
+                            <b>${tx.user_name}</b> (${tx.user_phone}) <span class="badge badge-pending">PENDING</span><br>
                             ዘዴ: <b>${tx.method}</b> | መጠን: <b style="color:var(--gold);">${tx.amount} ብር</b><br>
                             መቀበያ አካውንት: <b>${tx.tx_reference}</b>
                         </div>
@@ -459,6 +716,25 @@
                 `).join('');
             } else {
                 wList.innerHTML = '<p class="empty-msg">የሚጠበቅ Withdraw የለም።</p>';
+            }
+
+            // 4. Users Tracker
+            renderUsersList();
+
+            // 5. Broadcasts History
+            const bList = document.getElementById('broadcastsHistoryList');
+            if (data.broadcasts && data.broadcasts.length > 0) {
+                bList.innerHTML = data.broadcasts.map(b => `
+                    <div class="tx-item">
+                        <div class="tx-meta">
+                            <b style="color:var(--gold);">${b.title}</b> <span style="color:var(--muted);">(${b.created_at})</span><br>
+                            <span>${b.message}</span><br>
+                            <span style="color:var(--blue); font-size:12px;">የደረሰው ብዛት: <b>${b.sent_count}</b></span>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                bList.innerHTML = '<p class="empty-msg">እስካሁን የተላከ ብሮድካስት የለም።</p>';
             }
         }
 
@@ -505,6 +781,25 @@
             const data = await res.json();
             alert(data.message);
             if (data.success) loadAdminData();
+        }
+
+        async function sendBroadcast(e) {
+            e.preventDefault();
+            const title = document.getElementById('broadcastTitle').value.trim();
+            const message = document.getElementById('broadcastMessage').value.trim();
+            if (!confirm("ይህንን ብሮድካስት ለተጠቃሚዎች መላክ ይፈልጋሉ?")) return;
+
+            const res = await fetch('/api/admin/broadcast', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, message })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                e.target.reset();
+                loadAdminData();
+            }
         }
 
         loadAdminData();
