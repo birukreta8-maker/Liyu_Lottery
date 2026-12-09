@@ -10,6 +10,7 @@
             --bg-card: #1e293b;
             --border: #334155;
             --gold: #facc15;
+            --gold-dark: #eab308;
             --green: #22c55e;
             --red: #ef4444;
             --blue: #38bdf8;
@@ -28,15 +29,17 @@
             background: var(--bg-main);
             color: var(--text);
             padding: 16px;
-            max-width: 900px;
+            max-width: 960px;
             margin: 0 auto;
             padding-bottom: 60px;
         }
 
         .top-bar {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            gap: 10px;
             background: var(--bg-card);
             border: 1px solid var(--border);
             padding: 14px 18px;
@@ -49,11 +52,20 @@
             font-size: 20px;
         }
 
-        .top-bar a {
+        .top-actions {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .top-actions a, .top-actions button {
             color: var(--blue);
+            background: none;
+            border: none;
             text-decoration: none;
-            font-size: 14px;
-            font-weight: 600;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
         }
 
         .card {
@@ -116,6 +128,10 @@
             font-size: 15px;
         }
 
+        .btn-gold:hover {
+            background: var(--gold-dark);
+        }
+
         .btn-approve {
             background: var(--green);
             color: #052e16;
@@ -130,7 +146,7 @@
         .btn-draw {
             background: var(--blue);
             color: #082f49;
-            margin-top: 10px;
+            margin-top: 12px;
         }
 
         .tx-item {
@@ -148,7 +164,7 @@
 
         .tx-meta {
             font-size: 13px;
-            line-height: 1.5;
+            line-height: 1.55;
         }
 
         .badge-pending {
@@ -157,6 +173,7 @@
             padding: 2px 8px;
             border-radius: 6px;
             font-size: 11px;
+            margin-left: 6px;
         }
 
         .empty-msg {
@@ -164,21 +181,38 @@
             font-size: 13px;
         }
 
-        #loginBox {
-            max-width: 380px;
-            margin: 60px auto;
+        .taken-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .num-tag {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 12px;
+        }
+
+        /* Fallback Login Box if not redirected by backend */
+        #inlineLoginBox {
+            max-width: 400px;
+            margin: 50px auto;
+            display: none;
         }
     </style>
 </head>
 <body>
 
-    <!-- Admin Login Gate -->
-    <div class="card" id="loginBox">
+    <!-- Inline Login Fallback -->
+    <div class="card" id="inlineLoginBox">
         <h2>🔐 አድሚን መግቢያ (Admin Login)</h2>
-        <form onsubmit="adminLogin(event)">
+        <form onsubmit="inlineAdminLogin(event)">
             <div class="form-group">
                 <label>የአድሚን ስልክ ቁጥር</label>
-                <input type="text" id="admPhone" class="form-control" required>
+                <input type="tel" id="admPhone" class="form-control" required>
             </div>
             <div class="form-group">
                 <label>የይለፍ ቃል (Password)</label>
@@ -192,7 +226,11 @@
     <div id="adminPanel" style="display:none;">
         <div class="top-bar">
             <h1>🛠 ልዩ እጣ — Admin Panel</h1>
-            <a href="/" target="_blank">← ወደ ዋናው ገጽ ተመለስ</a>
+            <div class="top-actions">
+                <a href="/" target="_blank">← ዋና ገጽ</a>
+                <a href="/admin/login">Admin Login Page</a>
+                <button onclick="loadAdminData()">↻ አድስ</button>
+            </div>
         </div>
 
         <!-- 1. Active Round Status -->
@@ -208,7 +246,7 @@
                 <div class="grid-2">
                     <div class="form-group">
                         <label>የዙሩ ርዕስ (Round Title)</label>
-                        <input type="text" id="roundTitle" class="form-control" placeholder="ለምሳሌ: ዙር 1 - ልዩ እጣ" required>
+                        <input type="text" id="roundTitle" class="form-control" placeholder="ለምሳሌ: ዙር 2 - ልዩ እጣ" required>
                     </div>
                     <div class="form-group">
                         <label>የሽልማቱ ስም (Prize Name)</label>
@@ -216,7 +254,7 @@
                     </div>
                     <div class="form-group">
                         <label>የአንድ ቁጥር ዋጋ (ብር)</label>
-                        <input type="number" id="ticketPrice" class="form-control" value="100" min="1" required>
+                        <input type="number" id="ticketPrice" class="form-control" value="100" min="1" step="0.01" required>
                     </div>
                     <div class="form-group">
                         <label>ጠቅላላ የቁጥር ብዛት</label>
@@ -227,7 +265,7 @@
             </form>
         </div>
 
-        <!-- 3. Pending Deposit Requests (Transaction ID verification) -->
+        <!-- 3. Pending Deposit Requests (Transaction Number) -->
         <div class="card">
             <h2>📥 የሚጠበቁ Deposit ጥያቄዎች (Transaction Number)</h2>
             <div id="depositsList">በመጫን ላይ...</div>
@@ -241,19 +279,19 @@
     </div>
 
     <script>
-        async function adminLogin(e) {
+        async function inlineAdminLogin(e) {
             e.preventDefault();
             const res = await fetch('/api/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    phone: document.getElementById('admPhone').value,
+                    phone: document.getElementById('admPhone').value.trim(),
                     password: document.getElementById('admPass').value
                 })
             });
             const data = await res.json();
             if (data.success && data.user && data.user.is_admin) {
-                document.getElementById('loginBox').style.display = 'none';
+                document.getElementById('inlineLoginBox').style.display = 'none';
                 document.getElementById('adminPanel').style.display = 'block';
                 loadAdminData();
             } else {
@@ -264,10 +302,13 @@
         async function loadAdminData() {
             const res = await fetch('/api/admin/dashboard');
             if (res.status === 401 || res.status === 403) {
-                document.getElementById('loginBox').style.display = 'block';
+                document.getElementById('inlineLoginBox').style.display = 'block';
                 document.getElementById('adminPanel').style.display = 'none';
                 return;
             }
+
+            document.getElementById('inlineLoginBox').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'block';
             const data = await res.json();
 
             // Active Round
@@ -277,8 +318,8 @@
                 rBox.innerHTML = `
                     <div class="tx-meta">
                         <b>ርዕስ:</b> ${r.title} | <b>ሽልማት:</b> ${r.prize_name}<br>
-                        <b>ዋጋ:</b> ${r.ticket_price} ብር | <b>የተያዙ ቁጥሮች:</b> ${data.sold_count} / ${r.total_numbers} | <b>ሁኔታ:</b> ${r.status}<br>
-                        ${r.status === 'completed' ? `<b style="color:var(--gold);">አሸናፊ ቁጥር: #${r.winning_number} — ${r.winner_name} (${r.winner_phone})</b>` : ''}
+                        <b>ዋጋ:</b> ${r.ticket_price} ብር | <b>የተያዙ ቁጥሮች:</b> ${data.sold_count} / ${r.total_numbers} | <b>ሁኔታ:</b> <b>${r.status}</b><br>
+                        ${r.status === 'completed' ? `<div style="margin-top:6px; color:var(--gold);"><b>🏆 አሸናፊ ቁጥር: #${r.winning_number} — ${r.winner_name} (${r.winner_phone})</b></div>` : ''}
                     </div>
                     ${r.status === 'active' && data.sold_count > 0 ? `<button class="btn btn-draw" onclick="forceDraw(${r.id})">🎲 አሁኑኑ አሸናፊ አውጣ (Draw Now)</button>` : ''}
                 `;
@@ -369,6 +410,8 @@
             alert(data.message);
             if (data.success) loadAdminData();
         }
+
+        loadAdminData();
     </script>
 </body>
 </html>
