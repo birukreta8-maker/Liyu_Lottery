@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ልዩ እጣ • ልዩ እድል</title>
-    <!-- Telegram Mini App SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
@@ -38,7 +37,6 @@
             margin: 0 auto;
         }
 
-        /* Header Banner */
         .header-banner {
             background: linear-gradient(145deg, #1e293b, #111827);
             border: 1px solid var(--border-color);
@@ -77,7 +75,6 @@
             letter-spacing: 0.8px;
         }
 
-        /* User Status Bar */
         .user-bar {
             display: flex;
             justify-content: space-between;
@@ -95,7 +92,6 @@
             color: var(--accent-green);
         }
 
-        /* Menu Cards Grid */
         .menu-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -112,7 +108,7 @@
             align-items: center;
             gap: 12px;
             cursor: pointer;
-            transition: transform 0.15s, background 0.2s, border-color 0.2s;
+            transition: transform 0.15s, background 0.2s;
         }
 
         .menu-card:active {
@@ -159,7 +155,7 @@
             color: var(--text-muted);
         }
 
-        /* Active Prize & Progress Section */
+        /* Active Prize & 3 Tiers Box */
         .prize-box {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
@@ -191,15 +187,41 @@
 
         .prize-title {
             font-size: 18px;
-            font-weight: 700;
+            font-weight: 800;
             color: var(--gold);
-            margin-bottom: 6px;
+            margin-bottom: 10px;
         }
 
-        .prize-meta {
+        .prizes-list {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .prize-tier {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             font-size: 13px;
-            color: var(--text-muted);
-            margin-bottom: 12px;
+        }
+
+        .prize-tier.first {
+            border-color: rgba(250, 204, 21, 0.6);
+            background: linear-gradient(90deg, rgba(250, 204, 21, 0.1), #0f172a);
+        }
+
+        .tier-rank {
+            font-weight: 800;
+            color: var(--gold);
+        }
+
+        .tier-val {
+            font-weight: 700;
+            color: var(--text-main);
         }
 
         .progress-container {
@@ -225,41 +247,35 @@
             color: var(--text-muted);
         }
 
-        /* Winner Announcement Box */
+        /* Winner Announcement Box (1st, 2nd, 3rd) */
         .winner-banner {
-            background: linear-gradient(135deg, rgba(250, 204, 21, 0.15), rgba(34, 197, 94, 0.15));
+            background: linear-gradient(135deg, rgba(250, 204, 21, 0.14), rgba(34, 197, 94, 0.14));
             border: 2px solid var(--gold);
             border-radius: 16px;
             padding: 16px;
-            text-align: center;
             margin-bottom: 18px;
             display: none;
         }
 
         .winner-banner h2 {
             color: var(--gold);
-            font-size: 20px;
+            font-size: 19px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .winner-card {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
             margin-bottom: 8px;
-        }
-
-        .winner-number-circle {
-            width: 64px;
-            height: 64px;
-            border-radius: 50%;
-            background: var(--gold);
-            color: #0f172a;
-            font-size: 24px;
-            font-weight: 900;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 10px auto;
-            box-shadow: 0 0 20px rgba(250, 204, 21, 0.6);
-        }
-
-        .winner-details {
-            font-size: 15px;
+            font-size: 13px;
             line-height: 1.6;
+        }
+
+        .winner-card.gold-border {
+            border-color: var(--gold);
         }
 
         /* 1 - 1000 Numbers Dashboard */
@@ -442,7 +458,7 @@
             border-radius: 12px;
             padding: 12px;
             font-size: 13px;
-            line-height: 1.6;
+            line-height: 1.7;
             margin-bottom: 14px;
         }
 
@@ -479,7 +495,6 @@
             border-color: var(--gold);
         }
 
-        /* Admin Panel Inside Front Page */
         .admin-section {
             background: #0f172a;
             border: 1px solid var(--border-color);
@@ -525,26 +540,12 @@
             cursor: pointer;
         }
 
-        .btn-approve {
-            background: var(--accent-green);
-            color: #052e16;
-        }
-
-        .btn-reject {
-            background: var(--accent-red);
-            color: #fff;
-        }
-
-        .btn-draw {
-            background: var(--accent-blue);
-            color: #082f49;
-            margin-top: 8px;
-        }
+        .btn-approve { background: var(--accent-green); color: #052e16; }
+        .btn-reject { background: var(--accent-red); color: #fff; }
+        .btn-draw { background: var(--accent-blue); color: #082f49; margin-top: 8px; }
 
         @media (max-width: 480px) {
-            .admin-grid-2 {
-                grid-template-columns: 1fr;
-            }
+            .admin-grid-2 { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -613,7 +614,7 @@
             </div>
         </div>
 
-        <!-- Integrated Admin Panel Trigger on Front Page -->
+        <!-- Integrated Admin Panel Trigger -->
         <div class="menu-card admin-card" onclick="openAdminPanel()">
             <div class="menu-icon icon-admin">🛠</div>
             <div class="menu-info">
@@ -623,25 +624,34 @@
         </div>
     </div>
 
-    <!-- Winner Display Box (Shown when 1,000 tickets complete) -->
+    <!-- Winner Display Box (1st, 2nd, 3rd Winners) -->
     <div class="winner-banner" id="winnerBanner">
-        <h2>🎉 የዚህ ዙር አሸናፊ ወጥቷል! 🎉</h2>
-        <div class="winner-number-circle" id="winNumberDisplay">000</div>
-        <div class="winner-details">
-            <div>🏆 <b>ሽልማት:</b> <span id="winPrizeDisplay">-</span></div>
-            <div>👤 <b>ሙሉ ስም:</b> <span id="winNameDisplay">-</span></div>
-            <div>📞 <b>ስልክ ቁጥር:</b> <span id="winPhoneDisplay">-</span></div>
-        </div>
+        <h2>🎉 የዚህ ዙር አሸናፊዎች ወጥተዋል! 🎉</h2>
+        <div id="winnersListContainer"></div>
     </div>
 
-    <!-- Current Active Lottery Info -->
+    <!-- Current Active Lottery Info (1st, 2nd, 3rd Prizes) -->
     <div class="prize-box">
         <div class="prize-header">
             <span class="badge" id="roundStatusBadge">● ክፍት እጣ</span>
             <span style="font-size: 13px; color: var(--gold); font-weight: 700;" id="ticketPriceLabel">1 ቁጥር = 100 ብር</span>
         </div>
-        <div class="prize-title" id="roundTitle">በመጫን ላይ...</div>
-        <div class="prize-meta" id="prizeDesc">ሽልማት: -</div>
+        <div class="prize-title" id="roundTitle">ዙር 1 • ልዩ እጣ</div>
+
+        <div class="prizes-list">
+            <div class="prize-tier first">
+                <span class="tier-rank">🥇 1ኛ እጣ</span>
+                <span class="tier-val" id="prize1Text">43 inch television</span>
+            </div>
+            <div class="prize-tier">
+                <span class="tier-rank" style="color: #e2e8f0;">🥈 2ኛ እጣ</span>
+                <span class="tier-val" style="color: #4ade80;" id="prize2Text">20,000 ብር</span>
+            </div>
+            <div class="prize-tier">
+                <span class="tier-rank" style="color: #fdba74;">🥉 3ኛ እጣ</span>
+                <span class="tier-val" style="color: #38bdf8;" id="prize3Text">5,000 ብር</span>
+            </div>
+        </div>
         
         <div class="progress-container">
             <div class="progress-bar" id="soldProgressBar"></div>
@@ -712,7 +722,7 @@
         </div>
     </div>
 
-    <!-- 2. Deposit Modal (Transaction Number) -->
+    <!-- 2. Deposit Modal -->
     <div class="modal-overlay" id="depositModal">
         <div class="modal-box">
             <div class="modal-header">
@@ -721,16 +731,16 @@
             </div>
             <div class="account-info-box">
                 <b style="color: var(--gold);">መጀመሪያ ከታች ባሉት አካውንቶች ብር ያስገቡ፦</b><br>
-                📱 <b>Telebirr:</b> <span id="adminTelebirr">0911000000 (ስም)</span><br>
-                🏦 <b>CBE:</b> <span id="adminCbe">1000123456789 (ስም)</span><br>
+                📱 <b>Telebirr:</b> <span id="adminTelebirr">0914657022</span><br>
+                🏦 <b>CBE:</b> <span id="adminCbe">1000189918155</span><br>
                 <small style="color: var(--text-muted);">ከላኩ በኋላ የደረሰኝ ቁጥሩን (Transaction ID) ከታች ያስገቡ።</small>
             </div>
             <form onsubmit="submitDeposit(event)">
                 <div class="form-group">
                     <label>የክፍያ አማራጭ</label>
                     <select id="depMethod" class="form-control">
-                        <option value="Telebirr">Telebirr (ቴሌብር)</option>
-                        <option value="CBE">CBE (ንግድ ባንክ)</option>
+                        <option value="Telebirr">Telebirr (ቴሌብር - 0914657022)</option>
+                        <option value="CBE">CBE (ንግድ ባንክ - 1000189918155)</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -794,10 +804,10 @@
             </div>
             <div style="font-size: 14px; line-height: 1.7; color: #e2e8f0;">
                 <p>1. በመጀመሪያ ትክክለኛ <b>ሙሉ ስም</b> እና <b>ስልክ ቁጥር</b> በመጠቀም ይመዝገቡ።</p>
-                <p>2. በ <b>Deposit</b> በኩል በቴሌብር ወይም በንግድ ባንክ ብር ገቢ አድርገው <b>Transaction Number</b> ያስገቡ።</p>
-                <p>3. ከ <b>1 እስከ 1,000</b> ካሉት ክፍት ቁጥሮች ውስጥ የሚፈልጉትን ቁጥር ይምረጡ (1 ቁጥር = 100 ብር)። አንድ ሰው ከአንድ በላይ ቁጥር መያዝ ይችላል።</p>
-                <p>4. 1,000ውም ቁጥሮች ተቆርጠው ሲያልቁ ሲስተሙ በራሱ ከ1 እስከ 1,000 አንድ አሸናፊ ቁጥር ያወጣል።</p>
-                <p>5. የአሸናፊው ቁጥር፣ ሙሉ ስም እና ስልክ ቁጥር በቀጥታ ስክሪኑ ላይ ይታያል፤ ሽልማቱም ወዲያውኑ ይረከባል።</p>
+                <p>2. በ <b>Deposit</b> በኩል ወደ <b>Telebirr (0914657022)</b> ወይም <b>CBE (1000189918155)</b> ብር ገቢ አድርገው <b>Transaction Number</b> ያስገቡ።</p>
+                <p>3. ከ <b>1 እስከ 1,000</b> ካሉት ክፍት ቁጥሮች ውስጥ የሚፈልጉትን ቁጥር ይምረጡ (1 ቁጥር = 100 ብር)።</p>
+                <p>4. 1,000ውም ቁጥሮች ተቆርጠው ሲያልቁ ሲስተሙ በራሱ <b>1ኛ እጣ (43 inch television)</b>፣ <b>2ኛ እጣ (20,000 ብር)</b> እና <b>3ኛ እጣ (5,000 ብር)</b> አሸናፊዎችን ያወጣል።</p>
+                <p>5. የአሸናፊዎች ቁጥር፣ ሙሉ ስም እና ስልክ ቁጥር በቀጥታ ስክሪኑ ላይ ይታያል።</p>
             </div>
         </div>
     </div>
@@ -815,7 +825,7 @@
         </div>
     </div>
 
-    <!-- 7. Integrated Admin Panel Modal on Front Page -->
+    <!-- 7. Integrated Admin Panel Modal -->
     <div class="modal-overlay" id="adminModal">
         <div class="modal-box wide">
             <div class="modal-header">
@@ -823,7 +833,6 @@
                 <button class="close-btn" onclick="closeModal('adminModal')">&times;</button>
             </div>
 
-            <!-- Admin Login inside Front Page Modal -->
             <div id="frontAdminLoginBox">
                 <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
                     የአድሚን ፓነል ለመጠቀም የአድሚን ስልክ እና የይለፍ ቃል ያስገቡ፦
@@ -831,7 +840,7 @@
                 <form onsubmit="frontAdminLogin(event)">
                     <div class="form-group">
                         <label>የአድሚን ስልክ ቁጥር</label>
-                        <input type="tel" id="frontAdmPhone" class="form-control" placeholder="09..." required>
+                        <input type="tel" id="frontAdmPhone" class="form-control" placeholder="0911000000" required>
                     </div>
                     <div class="form-group">
                         <label>የይለፍ ቃል (Password)</label>
@@ -841,7 +850,6 @@
                 </form>
             </div>
 
-            <!-- Admin Controls inside Front Page Modal -->
             <div id="frontAdminContent" style="display:none;">
                 <div class="admin-section">
                     <h4>📊 የአሁኑ የእጣ ዙር</h4>
@@ -857,8 +865,16 @@
                                 <input type="text" id="admRoundTitle" class="form-control" placeholder="ዙር 2 • ልዩ እጣ" required>
                             </div>
                             <div class="form-group">
-                                <label>ሽልማት</label>
-                                <input type="text" id="admPrizeName" class="form-control" placeholder="ስማርት ቴሌቪዥን" required>
+                                <label>1ኛ እጣ (1st Prize)</label>
+                                <input type="text" id="admPrize1" class="form-control" value="43 inch television" required>
+                            </div>
+                            <div class="form-group">
+                                <label>2ኛ እጣ (2nd Prize)</label>
+                                <input type="text" id="admPrize2" class="form-control" value="20,000 ብር" required>
+                            </div>
+                            <div class="form-group">
+                                <label>3ኛ እጣ (3rd Prize)</label>
+                                <input type="text" id="admPrize3" class="form-control" value="5,000 ብር" required>
                             </div>
                             <div class="form-group">
                                 <label>የአንድ ቁጥር ዋጋ (ብር)</label>
@@ -866,7 +882,7 @@
                             </div>
                             <div class="form-group">
                                 <label>ጠቅላላ ቁጥር</label>
-                                <input type="number" id="admTotalNumbers" class="form-control" value="1000" min="2" required>
+                                <input type="number" id="admTotalNumbers" class="form-control" value="1000" min="3" required>
                             </div>
                         </div>
                         <button type="submit" class="btn-primary">አዲስ እጣ አስጀምር</button>
@@ -887,7 +903,6 @@
     </div>
 
     <script>
-        // Telegram Mini App Setup
         const tg = window.Telegram ? window.Telegram.WebApp : null;
         if (tg) {
             tg.ready();
@@ -900,13 +915,8 @@
         let myNumbers = [];
         let selectedNumberToBuy = null;
 
-        // Modal Controls
-        function openModal(id) {
-            document.getElementById(id).style.display = 'flex';
-        }
-        function closeModal(id) {
-            document.getElementById(id).style.display = 'none';
-        }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
         function switchAuthTab(tab) {
             if (tab === 'register') {
@@ -922,7 +932,6 @@
             }
         }
 
-        // Load Initial Data from Backend
         async function loadAppState() {
             try {
                 const tgId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : '';
@@ -956,7 +965,9 @@
         function updateRoundUI() {
             if (!currentRound) return;
             document.getElementById('roundTitle').innerText = currentRound.title;
-            document.getElementById('prizeDesc').innerText = `🏆 ሽልማት: ${currentRound.prize_name}`;
+            document.getElementById('prize1Text').innerText = currentRound.prize_name || '43 inch television';
+            document.getElementById('prize2Text').innerText = currentRound.second_prize_name || '20,000 ብር';
+            document.getElementById('prize3Text').innerText = currentRound.third_prize_name || '5,000 ብር';
             document.getElementById('ticketPriceLabel').innerText = `1 ቁጥር = ${currentRound.ticket_price} ብር`;
             document.getElementById('confirmPriceText').innerText = currentRound.ticket_price;
 
@@ -970,15 +981,36 @@
 
             const badge = document.getElementById('roundStatusBadge');
             const winnerBanner = document.getElementById('winnerBanner');
+            const winnersContainer = document.getElementById('winnersListContainer');
 
             if (currentRound.status === 'completed' && currentRound.winning_number) {
                 badge.innerText = '✔ ተጠናቋል';
                 badge.classList.add('completed');
                 winnerBanner.style.display = 'block';
-                document.getElementById('winNumberDisplay').innerText = currentRound.winning_number;
-                document.getElementById('winPrizeDisplay').innerText = currentRound.prize_name;
-                document.getElementById('winNameDisplay').innerText = currentRound.winner_name;
-                document.getElementById('winPhoneDisplay').innerText = currentRound.winner_phone;
+
+                let wHtml = `
+                    <div class="winner-card gold-border">
+                        <b style="color:var(--gold);">🥇 1ኛ እጣ (${currentRound.prize_name})</b><br>
+                        🎟 አሸናፊ ቁጥር: <b>#${currentRound.winning_number}</b> | 👤 <b>${currentRound.winner_name}</b> | 📞 <b>${currentRound.winner_phone}</b>
+                    </div>
+                `;
+                if (currentRound.second_winning_number) {
+                    wHtml += `
+                        <div class="winner-card">
+                            <b style="color:#4ade80;">🥈 2ኛ እጣ (${currentRound.second_prize_name})</b><br>
+                            🎟 አሸናፊ ቁጥር: <b>#${currentRound.second_winning_number}</b> | 👤 <b>${currentRound.second_winner_name}</b> | 📞 <b>${currentRound.second_winner_phone}</b>
+                        </div>
+                    `;
+                }
+                if (currentRound.third_winning_number) {
+                    wHtml += `
+                        <div class="winner-card">
+                            <b style="color:#38bdf8;">🥉 3ኛ እጣ (${currentRound.third_prize_name})</b><br>
+                            🎟 አሸናፊ ቁጥር: <b>#${currentRound.third_winning_number}</b> | 👤 <b>${currentRound.third_winner_name}</b> | 📞 <b>${currentRound.third_winner_phone}</b>
+                        </div>
+                    `;
+                }
+                winnersContainer.innerHTML = wHtml;
             } else {
                 badge.innerText = '● ክፍት እጣ';
                 badge.classList.remove('completed');
@@ -1041,28 +1073,24 @@
                 const data = await res.json();
                 closeModal('buyModal');
                 alert(data.message);
-                if (data.success) {
-                    loadAppState();
-                }
+                if (data.success) loadAppState();
             } catch (err) {
                 alert("ስህተት ተፈጥሯል፣ እባክዎ ደግመው ይሞክሩ።");
             }
         }
 
-        // Auth Submissions
         async function submitRegister(e) {
             e.preventDefault();
             const tgId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? String(tg.initDataUnsafe.user.id) : null;
-            const payload = {
-                full_name: document.getElementById('regName').value,
-                phone: document.getElementById('regPhone').value,
-                password: document.getElementById('regPass').value,
-                telegram_id: tgId
-            };
             const res = await fetch('/api/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({
+                    full_name: document.getElementById('regName').value,
+                    phone: document.getElementById('regPhone').value,
+                    password: document.getElementById('regPass').value,
+                    telegram_id: tgId
+                })
             });
             const data = await res.json();
             alert(data.message);
@@ -1074,14 +1102,13 @@
 
         async function submitLogin(e) {
             e.preventDefault();
-            const payload = {
-                phone: document.getElementById('logPhone').value,
-                password: document.getElementById('logPass').value
-            };
             const res = await fetch('/api/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({
+                    phone: document.getElementById('logPhone').value,
+                    password: document.getElementById('logPass').value
+                })
             });
             const data = await res.json();
             alert(data.message);
@@ -1091,19 +1118,17 @@
             }
         }
 
-        // Deposit & Withdraw Submissions
         async function submitDeposit(e) {
             e.preventDefault();
             if (!currentUser) { alert("መጀመሪያ ይግቡ!"); return; }
-            const payload = {
-                method: document.getElementById('depMethod').value,
-                amount: parseFloat(document.getElementById('depAmount').value),
-                tx_reference: document.getElementById('depTxId').value
-            };
             const res = await fetch('/api/deposit', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({
+                    method: document.getElementById('depMethod').value,
+                    amount: parseFloat(document.getElementById('depAmount').value),
+                    tx_reference: document.getElementById('depTxId').value
+                })
             });
             const data = await res.json();
             alert(data.message);
@@ -1116,15 +1141,14 @@
         async function submitWithdraw(e) {
             e.preventDefault();
             if (!currentUser) { alert("መጀመሪያ ይግቡ!"); return; }
-            const payload = {
-                method: document.getElementById('withMethod').value,
-                amount: parseFloat(document.getElementById('withAmount').value),
-                tx_reference: document.getElementById('withAccount').value
-            };
             const res = await fetch('/api/withdraw', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({
+                    method: document.getElementById('withMethod').value,
+                    amount: parseFloat(document.getElementById('withAmount').value),
+                    tx_reference: document.getElementById('withAccount').value
+                })
             });
             const data = await res.json();
             alert(data.message);
@@ -1223,10 +1247,11 @@
             if (data.round) {
                 const r = data.round;
                 rBox.innerHTML = `
-                    <b>ርዕስ:</b> ${r.title} | <b>ሽልማት:</b> ${r.prize_name}<br>
+                    <b>ርዕስ:</b> ${r.title}<br>
+                    🥇 <b>1ኛ:</b> ${r.prize_name} | 🥈 <b>2ኛ:</b> ${r.second_prize_name} | 🥉 <b>3ኛ:</b> ${r.third_prize_name}<br>
                     <b>ዋጋ:</b> ${r.ticket_price} ብር | <b>የተያዙ:</b> ${data.sold_count} / ${r.total_numbers} | <b>ሁኔታ:</b> ${r.status}<br>
-                    ${r.status === 'completed' ? `<div style="color:var(--gold); margin-top:4px;"><b>አሸናፊ #${r.winning_number}: ${r.winner_name} (${r.winner_phone})</b></div>` : ''}
-                    ${r.status === 'active' && data.sold_count > 0 ? `<button class="btn-sm btn-draw" onclick="frontDrawWinner(${r.id})">🎲 አሁኑኑ አሸናፊ አውጣ</button>` : ''}
+                    ${r.status === 'completed' ? `<div style="color:var(--gold); margin-top:4px;"><b>1ኛ: #${r.winning_number} (${r.winner_name}) | 2ኛ: #${r.second_winning_number || '-'} | 3ኛ: #${r.third_winning_number || '-'}</b></div>` : ''}
+                    ${r.status === 'active' && data.sold_count > 0 ? `<button class="btn-sm btn-draw" onclick="frontDrawWinner(${r.id})">🎲 አሁኑኑ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊ አውጣ</button>` : ''}
                 `;
             } else {
                 rBox.innerHTML = 'ክፍት የእጣ ዙር የለም።';
@@ -1272,7 +1297,9 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     title: document.getElementById('admRoundTitle').value,
-                    prize_name: document.getElementById('admPrizeName').value,
+                    prize_name: document.getElementById('admPrize1').value,
+                    second_prize_name: document.getElementById('admPrize2').value,
+                    third_prize_name: document.getElementById('admPrize3').value,
                     ticket_price: parseFloat(document.getElementById('admTicketPrice').value),
                     total_numbers: parseInt(document.getElementById('admTotalNumbers').value)
                 })
@@ -1301,7 +1328,7 @@
         }
 
         async function frontDrawWinner(roundId) {
-            if (!confirm("የዚህን ዙር አሸናፊ አሁኑኑ ማውጣት ይፈልጋሉ?")) return;
+            if (!confirm("የዚህን ዙር 1ኛ፣ 2ኛ እና 3ኛ አሸናፊዎች አሁኑኑ ማውጣት ይፈልጋሉ?")) return;
             const res = await fetch('/api/admin/draw_winner', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1315,7 +1342,6 @@
             }
         }
 
-        // Auto refresh every 10 seconds to keep numbers & winner live
         loadAppState();
         setInterval(loadAppState, 10000);
     </script>
