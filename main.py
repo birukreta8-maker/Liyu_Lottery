@@ -1,14 +1,20 @@
 import os
 import random
 from flask import Flask, render_template, request, jsonify, session
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, User, LotteryRound, Ticket, Transaction
 
 app = Flask(__name__)
 
-# Secret Key & Database Config (Railway Postgres or local SQLite fallback)
+# Secret Key & Session Config
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'liyu-eta-secret-key-2026')
+is_production = bool(os.environ.get('RENDER') or os.environ.get('DATABASE_URL'))
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'None' if is_production else 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = is_production
 
+# Database Config (PostgreSQL via DATABASE_URL or local SQLite fallback)
 database_url = os.environ.get('DATABASE_URL', 'sqlite:///liyu_eta.db')
 if database_url.startswith('postgres://'):
     database_url = database_url.replace('postgres://', 'postgresql://', 1)
@@ -16,7 +22,7 @@ if database_url.startswith('postgres://'):
 app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# Payment account details shown on Deposit modal (update with your real accounts or env vars)
+# Payment account details shown on Deposit modal (update via environment variables)
 PAYMENT_ACCOUNTS = {
     'telebirr': os.environ.get('TELEBIRR_ACCOUNT', '0911000000 (የቴሌብር ስም ያስገቡ)'),
     'cbe': os.environ.get('CBE_ACCOUNT', '1000123456789 (የንግድ ባንክ ስም ያስገቡ)')
@@ -28,8 +34,8 @@ db.init_app(app)
 def init_db_and_defaults():
     db.create_all()
 
-    admin_phone = os.environ.get('ADMIN_PHONE', '0911000000')
-    admin_pass = os.environ.get('ADMIN_PASSWORD', 'admin123')
+    admin_phone = (os.environ.get('ADMIN_PHONE') or '0911000000').strip()
+    admin_pass = os.environ.get('ADMIN_PASSWORD') or 'admin123'
 
     admin_user = User.query.filter_by(phone=admin_phone).first()
     if not admin_user:
@@ -41,6 +47,8 @@ def init_db_and_defaults():
             is_admin=True
         )
         db.session.add(admin_user)
+    elif not admin_user.is_admin:
+        admin_user.is_admin = True
 
     active_round = LotteryRound.query.filter_by(status='active').first()
     if not active_round and LotteryRound.query.count() == 0:
@@ -83,6 +91,15 @@ def draw_winner_for_round(round_obj):
     return True
 
 
+def require_admin():
+    user = get_current_user()
+    if not user:
+        return None, (jsonify({'success': False, 'message': 'Unauthorized'}), 401)
+    if not user.is_admin:
+        return None, (jsonify({'success': False, 'message': 'Admin access required'}), 403)
+    return user, None
+
+
 # ==================== PAGES ====================
 
 @app.route('/')
@@ -93,6 +110,11 @@ def index():
 @app.route('/admin')
 def admin_page():
     return render_template('admin.html')
+
+
+@app.route('/admin/login')
+def admin_login_page():
+    return render_template('admin_login.html')
 
 
 # ==================== USER & ROUND APIs ====================
@@ -109,7 +131,7 @@ def api_state():
             session['user_id'] = tg_user.id
             user = tg_user
 
-    # Show active round; if none active, show latest completed round
+    # Show active round; if none active, show latest round
     current_round = LotteryRound.query.filter_by(status='active').order_by(LotteryRound.id.desc()).first()
     if not current_round:
         current_round = LotteryRound.query.order_by(LotteryRound.id.desc()).first()
@@ -129,7 +151,7 @@ def api_state():
             'id': user.id,
             'full_name': user.full_name,
             'phone': user.phone,
-            'balance': user.balance,
+            'balance': round(float(user.balance), 2),
             'is_admin': user.is_admin
         } if user else None,
         'round': {
@@ -163,14 +185,15 @@ def api_register():
     if User.query.filter_by(phone=phone).first():
         return jsonify({'success': False, 'message': 'ይህ ስልክ ቁጥር ቀድሞ ተመዝግቧል። እባክዎ Login ይበሉ።'}), 400
 
-    if telegram_id and User.query.filter_by(telegram_id=str(telegram_id)).first():
-        telegram_id = None
+    clean_tg_id = str(telegram_id).strip() if telegram_id else None
+    if clean_tg_id and User.query.filter_by(telegram_id=clean_tg_id).first():
+        clean_tg_id = None
 
     new_user = User(
         full_name=full_name,
         phone=phone,
         password_hash=generate_password_hash(password),
-        telegram_id=str(telegram_id) if telegram_id else None,
+        telegram_id=clean_tg_id,
         balance=0.0,
         is_admin=False
     )
@@ -199,7 +222,7 @@ def api_login():
             'id': user.id,
             'full_name': user.full_name,
             'phone': user.phone,
-            'balance': user.balance,
+            'balance': round(float(user.balance), 2),
             'is_admin': user.is_admin
         }
     })
@@ -228,25 +251,32 @@ def api_buy_ticket():
         return jsonify({'success': False, 'message': f'ቁጥር #{number} በሌላ ሰው ተይዟል።'}), 400
 
     price = float(active_round.ticket_price)
-    if user.balance < price:
-        return jsonify({'success': False, 'message': f'በቂ ሂሳብ የለዎትም። የሚያስፈልገው: {price} ብር፣ ያለዎት: {user.balance:.2f} ብር።'}), 400
+    if float(user.balance) < price:
+        return jsonify({
+            'success': False,
+            'message': f'በቂ ሂሳብ የለዎትም። የሚያስፈልገው: {price:.2f} ብር፣ ያለዎት: {float(user.balance):.2f} ብር።'
+        }), 400
 
-    user.balance -= price
-    ticket = Ticket(
-        round_id=active_round.id,
-        user_id=user.id,
-        number=number
-    )
-    db.session.add(ticket)
-    db.session.commit()
+    try:
+        user.balance = float(user.balance) - price
+        ticket = Ticket(
+            round_id=active_round.id,
+            user_id=user.id,
+            number=number
+        )
+        db.session.add(ticket)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({'success': False, 'message': f'ቁጥር #{number} ገና አሁን በሌላ ሰው ተይዟል።'}), 409
 
-    # Check if all numbers (e.g., 1,000) are sold -> auto-draw winner
+    # Auto-draw winner once all round numbers (e.g., 1,000) are sold
     sold_count = Ticket.query.filter_by(round_id=active_round.id).count()
     if sold_count >= active_round.total_numbers:
         draw_winner_for_round(active_round)
         return jsonify({
             'success': True,
-            'message': f'ቁጥር #{number} ተይዟል! 1,000 ቁጥሮች ስለተጠናቀቁ አሸናፊው ወጥቷል!'
+            'message': f'ቁጥር #{number} ተይዟል! {active_round.total_numbers} ቁጥሮች ስለተጠናቀቁ አሸናፊው ወጥቷል!'
         })
 
     return jsonify({'success': True, 'message': f'ቁጥር #{number} በተሳካ ሁኔታ ተይዟል!'})
@@ -269,7 +299,6 @@ def api_deposit():
     if amount <= 0 or not tx_reference:
         return jsonify({'success': False, 'message': 'የብር መጠን እና Transaction Number ማስገባት ግድ ነው።'}), 400
 
-    # Prevent duplicate transaction reference submission
     if Transaction.query.filter_by(tx_reference=tx_reference, tx_type='deposit').first():
         return jsonify({'success': False, 'message': 'ይህ Transaction Number ቀድሞ ገብቷል።'}), 400
 
@@ -307,11 +336,13 @@ def api_withdraw():
     if amount <= 0 or not tx_reference:
         return jsonify({'success': False, 'message': 'የብር መጠን እና መቀበያ አካውንት ያስገቡ።'}), 400
 
-    if user.balance < amount:
-        return jsonify({'success': False, 'message': f'በቂ ቀሪ ሂሳብ የለዎትም። ያለዎት: {user.balance:.2f} ብር።'}), 400
+    if float(user.balance) < amount:
+        return jsonify({
+            'success': False,
+            'message': f'በቂ ቀሪ ሂሳብ የለዎትም። ያለዎት: {float(user.balance):.2f} ብር።'
+        }), 400
 
-    # Deduct immediately and hold until processed (refunded if rejected)
-    user.balance -= amount
+    user.balance = float(user.balance) - amount
     tx = Transaction(
         user_id=user.id,
         tx_type='withdraw',
@@ -355,15 +386,6 @@ def api_history():
 
 
 # ==================== ADMIN APIs ====================
-
-def require_admin():
-    user = get_current_user()
-    if not user:
-        return None, (jsonify({'success': False, 'message': 'Unauthorized'}), 401)
-    if not user.is_admin:
-        return None, (jsonify({'success': False, 'message': 'Admin access required'}), 403)
-    return user, None
-
 
 @app.route('/api/admin/dashboard')
 def admin_dashboard():
@@ -435,7 +457,6 @@ def admin_create_round():
     if not title or not prize_name or ticket_price <= 0 or total_numbers < 2:
         return jsonify({'success': False, 'message': 'እባክዎ ሁሉንም መረጃ በትክክል ይሙሉ።'}), 400
 
-    # Mark any previous active rounds as completed
     for r in LotteryRound.query.filter_by(status='active').all():
         r.status = 'completed'
 
@@ -473,14 +494,14 @@ def admin_handle_transaction():
     if action == 'approve':
         tx.status = 'approved'
         if tx.tx_type == 'deposit':
-            user.balance += tx.amount
+            user.balance = float(user.balance) + float(tx.amount)
         db.session.commit()
         return jsonify({'success': True, 'message': 'ክፍያው በተሳካ ሁኔታ ጸድቋል።'})
 
     elif action == 'reject':
         tx.status = 'rejected'
         if tx.tx_type == 'withdraw':
-            user.balance += tx.amount  # Refund held withdraw amount
+            user.balance = float(user.balance) + float(tx.amount)
         db.session.commit()
         return jsonify({'success': True, 'message': 'ጥያቄው ተሰርዟል።'})
 
