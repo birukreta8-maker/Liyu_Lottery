@@ -399,7 +399,7 @@
             <div class="top-actions">
                 <a href="/" target="_blank">← ዋና ገጽ</a>
                 <a href="/admin/login">Admin Login Page</a>
-                <button onclick="loadAdminData()">↻ አድስ</button>
+                <button type="button" onclick="loadAdminData()">↻ አድስ</button>
             </div>
         </div>
 
@@ -415,7 +415,7 @@
             </div>
             <div class="stat-box">
                 <div class="stat-label">ጠቅላላ የተጠቃሚዎች ሂሳብ</div>
-                <div class="stat-val" id="statTotalBalance">0 ብር</div>
+                <div class="stat-val" id="statTotalBalance">0.00 ብር</div>
             </div>
             <div class="stat-box">
                 <div class="stat-label">የተያዙ ቁጥሮች (Current Round)</div>
@@ -508,6 +508,15 @@
     <script>
         let cachedUsers = [];
 
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         async function inlineAdminLogin(e) {
             e.preventDefault();
             const res = await fetch('/api/login', {
@@ -544,39 +553,40 @@
             }
 
             container.innerHTML = filtered.map(u => {
-                const statusBadge = u.is_active
+                const isActive = u.is_active !== false;
+                const statusBadge = isActive
                     ? '<span class="badge badge-active">ACTIVE</span>'
                     : '<span class="badge badge-suspended">SUSPENDED</span>';
                 const roleBadge = u.is_admin
                     ? '<span class="badge badge-admin">ADMIN</span>'
                     : '';
 
-                const ticketsHtml = u.ticket_history && u.ticket_history.length
-                    ? u.ticket_history.map(tk => `<div>• <b>#${tk.number}</b> — ${tk.round_title} <span style="color:var(--muted);">(${tk.date})</span></div>`).join('')
+                const ticketsHtml = Array.isArray(u.ticket_history) && u.ticket_history.length
+                    ? u.ticket_history.map(tk => `<div>• <b>#${escapeHtml(tk.number)}</b> — ${escapeHtml(tk.round_title)} <span style="color:var(--muted);">(${escapeHtml(tk.date)})</span></div>`).join('')
                     : '<div class="empty-msg">የተገዛ ቁጥር የለም።</div>';
 
-                const txHtml = u.tx_history && u.tx_history.length
-                    ? u.tx_history.map(tx => `<div>• <b>${tx.type.toUpperCase()}</b> (${tx.method}): <b>${tx.amount} ብር</b> — <span style="color:var(--gold);">${tx.status}</span> <span style="color:var(--muted);">[${tx.ref}]</span></div>`).join('')
+                const txHtml = Array.isArray(u.tx_history) && u.tx_history.length
+                    ? u.tx_history.map(tx => `<div>• <b>${escapeHtml((tx.type || '').toUpperCase())}</b> (${escapeHtml(tx.method)}): <b>${escapeHtml(tx.amount)} ብር</b> — <span style="color:var(--gold);">${escapeHtml(tx.status)}</span> <span style="color:var(--muted);">[${escapeHtml(tx.ref)}]</span></div>`).join('')
                     : '<div class="empty-msg">የክፍያ ታሪክ የለም።</div>';
 
-                const toggleBtnText = u.is_active ? 'አግድ (Suspend)' : 'አንቃ (Activate)';
+                const toggleBtnText = isActive ? 'አግድ (Suspend)' : 'አንቃ (Activate)';
 
                 return `
                     <div class="user-card">
                         <div class="user-top">
                             <div class="tx-meta">
-                                <b>${u.full_name}</b> (${u.phone}) ${statusBadge}${roleBadge}<br>
-                                ቀሪ ሂሳብ: <b style="color:var(--green);">${Number(u.balance).toFixed(2)} ብር</b> |
-                                የተያዙ ቁጥሮች: <b>${u.tickets_count}</b> |
-                                TG ID: <b>${u.telegram_id}</b> |
-                                የተመዘገበበት: <b>${u.created_at}</b>
+                                <b>${escapeHtml(u.full_name)}</b> (${escapeHtml(u.phone)}) ${statusBadge}${roleBadge}<br>
+                                ቀሪ ሂሳብ: <b style="color:var(--green);">${Number(u.balance || 0).toFixed(2)} ብር</b> |
+                                የተያዙ ቁጥሮች: <b>${escapeHtml(u.tickets_count ?? (u.ticket_history ? u.ticket_history.length : 0))}</b> |
+                                TG ID: <b>${escapeHtml(u.telegram_id || '-')}</b> |
+                                የተመዘገበበት: <b>${escapeHtml(u.created_at || '-')}</b>
                             </div>
                             <div class="user-actions">
-                                <button class="btn btn-outline" onclick="toggleUserHistory(${u.id})">📜 ሂስቶሪ (History)</button>
-                                ${!u.is_admin ? `<button class="btn ${u.is_active ? 'btn-reject' : 'btn-approve'}" onclick="toggleUserStatus(${u.id})">${toggleBtnText}</button>` : ''}
+                                <button type="button" class="btn btn-outline" onclick="toggleUserHistory(${Number(u.id)})">📜 ሂስቶሪ (History)</button>
+                                ${!u.is_admin ? `<button type="button" class="btn ${isActive ? 'btn-reject' : 'btn-approve'}" onclick="toggleUserStatus(${Number(u.id)})">${toggleBtnText}</button>` : ''}
                             </div>
                         </div>
-                        <div class="user-history-panel" id="userHistory_${u.id}">
+                        <div class="user-history-panel" id="userHistory_${Number(u.id)}">
                             <div class="history-grid">
                                 <div class="history-box">
                                     <h4>🎟 የቁጥር ግዢ ታሪክ (Tickets)</h4>
@@ -623,31 +633,31 @@
             const data = await res.json();
 
             // Summary strip
-            cachedUsers = data.users || [];
-            const activeCount = cachedUsers.filter(u => u.is_active).length;
+            cachedUsers = Array.isArray(data.users) ? data.users : [];
+            const activeCount = cachedUsers.filter(u => u.is_active !== false).length;
             const totalBal = cachedUsers.reduce((acc, u) => acc + Number(u.balance || 0), 0);
 
             document.getElementById('statTotalUsers').textContent = cachedUsers.length;
             document.getElementById('statActiveUsers').textContent = activeCount;
             document.getElementById('statTotalBalance').textContent = `${totalBal.toFixed(2)} ብር`;
-            document.getElementById('statSoldTickets').textContent = data.sold_count || 0;
+            document.getElementById('statSoldTickets').textContent = Number(data.sold_count || 0);
 
             // 1. Active Round
             const rBox = document.getElementById('activeRoundBox');
             if (data.round) {
                 const r = data.round;
-                const p1 = r.prize_name || '43 inch television';
-                const p2 = r.second_prize_name || '20,000 ብር';
-                const p3 = r.third_prize_name || '5,000 ብር';
+                const p1 = escapeHtml(r.prize_name || '43 inch television');
+                const p2 = escapeHtml(r.second_prize_name || '20,000 ብር');
+                const p3 = escapeHtml(r.third_prize_name || '5,000 ብር');
 
                 let winnersHtml = '';
                 if (r.status === 'completed' && r.winning_number) {
                     winnersHtml = `
                         <div class="winners-box">
                             <b>🎉 የዚህ ዙር አሸናፊዎች፦</b><br>
-                            🥇 <b>1ኛ እጣ (${p1}):</b> ቁጥር <b>#${r.winning_number}</b> — <b>${r.winner_name}</b> (${r.winner_phone})<br>
-                            ${r.second_winning_number ? `🥈 <b>2ኛ እጣ (${p2}):</b> ቁጥር <b>#${r.second_winning_number}</b> — <b>${r.second_winner_name}</b> (${r.second_winner_phone})<br>` : ''}
-                            ${r.third_winning_number ? `🥉 <b>3ኛ እጣ (${p3}):</b> ቁጥር <b>#${r.third_winning_number}</b> — <b>${r.third_winner_name}</b> (${r.third_winner_phone})` : ''}
+                            🥇 <b>1ኛ እጣ (${p1}):</b> ቁጥር <b>#${escapeHtml(r.winning_number)}</b> — <b>${escapeHtml(r.winner_name)}</b> (${escapeHtml(r.winner_phone)})<br>
+                            ${r.second_winning_number ? `🥈 <b>2ኛ እጣ (${p2}):</b> ቁጥር <b>#${escapeHtml(r.second_winning_number)}</b> — <b>${escapeHtml(r.second_winner_name)}</b> (${escapeHtml(r.second_winner_phone)})<br>` : ''}
+                            ${r.third_winning_number ? `🥉 <b>3ኛ እጣ (${p3}):</b> ቁጥር <b>#${escapeHtml(r.third_winning_number)}</b> — <b>${escapeHtml(r.third_winner_name)}</b> (${escapeHtml(r.third_winner_phone)})` : ''}
                         </div>
                     `;
                 }
@@ -656,14 +666,14 @@
                 if (Array.isArray(data.taken_tickets) && data.taken_tickets.length > 0) {
                     takenHtml = `
                         <div class="taken-tags">
-                            ${data.taken_tickets.map(t => `<span class="num-tag">#${t.number} — ${t.user_name}</span>`).join('')}
+                            ${data.taken_tickets.map(t => `<span class="num-tag">#${escapeHtml(t.number)} — ${escapeHtml(t.user_name)}</span>`).join('')}
                         </div>
                     `;
                 }
 
                 rBox.innerHTML = `
                     <div class="round-summary">
-                        <div><b>ርዕስ:</b> ${r.title} | <b>ዋጋ:</b> ${r.ticket_price} ብር | <b>የተያዙ:</b> ${data.sold_count} / ${r.total_numbers} | <b>ሁኔታ:</b> <b>${r.status}</b></div>
+                        <div><b>ርዕስ:</b> ${escapeHtml(r.title)} | <b>ዋጋ:</b> ${escapeHtml(r.ticket_price)} ብር | <b>የተያዙ:</b> ${escapeHtml(data.sold_count)} / ${escapeHtml(r.total_numbers)} | <b>ሁኔታ:</b> <b>${escapeHtml(r.status)}</b></div>
                         <div class="prize-pills">
                             <span class="pill">🥇 1ኛ: <b>${p1}</b></span>
                             <span class="pill">🥈 2ኛ: <b>${p2}</b></span>
@@ -672,7 +682,7 @@
                         ${winnersHtml}
                         ${takenHtml}
                     </div>
-                    ${r.status === 'active' && data.sold_count > 0 ? `<button class="btn btn-draw" onclick="forceDraw(${r.id})">🎲 አሁኑኑ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊ አውጣ (Draw Now)</button>` : ''}
+                    ${r.status === 'active' && Number(data.sold_count || 0) > 0 ? `<button type="button" class="btn btn-draw" onclick="forceDraw(${Number(r.id)})">🎲 አሁኑኑ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊ አውጣ (Draw Now)</button>` : ''}
                 `;
             } else {
                 rBox.innerHTML = '<p class="empty-msg">ምንም ክፍት የእጣ ዙር የለም። ከታች አዲስ ይክፈቱ።</p>';
@@ -680,17 +690,17 @@
 
             // 2. Pending Deposits
             const dList = document.getElementById('depositsList');
-            if (data.pending_deposits && data.pending_deposits.length > 0) {
+            if (Array.isArray(data.pending_deposits) && data.pending_deposits.length > 0) {
                 dList.innerHTML = data.pending_deposits.map(tx => `
                     <div class="tx-item">
                         <div class="tx-meta">
-                            <b>${tx.user_name}</b> (${tx.user_phone}) <span class="badge badge-pending">PENDING</span><br>
-                            ዘዴ: <b>${tx.method}</b> | መጠን: <b style="color:var(--green);">${tx.amount} ብር</b><br>
-                            Transaction ID: <b style="color:var(--gold);">${tx.tx_reference}</b>
+                            <b>${escapeHtml(tx.user_name)}</b> (${escapeHtml(tx.user_phone)}) <span class="badge badge-pending">PENDING</span><br>
+                            ዘዴ: <b>${escapeHtml(tx.method)}</b> | መጠን: <b style="color:var(--green);">${escapeHtml(tx.amount)} ብር</b><br>
+                            Transaction ID: <b style="color:var(--gold);">${escapeHtml(tx.tx_reference)}</b>
                         </div>
                         <div>
-                            <button class="btn btn-approve" onclick="handleTx(${tx.id}, 'approve')">✔ Approve</button>
-                            <button class="btn btn-reject" onclick="handleTx(${tx.id}, 'reject')">✖ Reject</button>
+                            <button type="button" class="btn btn-approve" onclick="handleTx(${Number(tx.id)}, 'approve')">✔ Approve</button>
+                            <button type="button" class="btn btn-reject" onclick="handleTx(${Number(tx.id)}, 'reject')">✖ Reject</button>
                         </div>
                     </div>
                 `).join('');
@@ -700,17 +710,17 @@
 
             // 3. Pending Withdraws
             const wList = document.getElementById('withdrawsList');
-            if (data.pending_withdraws && data.pending_withdraws.length > 0) {
+            if (Array.isArray(data.pending_withdraws) && data.pending_withdraws.length > 0) {
                 wList.innerHTML = data.pending_withdraws.map(tx => `
                     <div class="tx-item">
                         <div class="tx-meta">
-                            <b>${tx.user_name}</b> (${tx.user_phone}) <span class="badge badge-pending">PENDING</span><br>
-                            ዘዴ: <b>${tx.method}</b> | መጠን: <b style="color:var(--gold);">${tx.amount} ብር</b><br>
-                            መቀበያ አካውንት: <b>${tx.tx_reference}</b>
+                            <b>${escapeHtml(tx.user_name)}</b> (${escapeHtml(tx.user_phone)}) <span class="badge badge-pending">PENDING</span><br>
+                            ዘዴ: <b>${escapeHtml(tx.method)}</b> | መጠን: <b style="color:var(--gold);">${escapeHtml(tx.amount)} ብር</b><br>
+                            መቀበያ አካውንት: <b>${escapeHtml(tx.tx_reference)}</b>
                         </div>
                         <div>
-                            <button class="btn btn-approve" onclick="handleTx(${tx.id}, 'approve')">✔ ተልኳል (Approve)</button>
-                            <button class="btn btn-reject" onclick="handleTx(${tx.id}, 'reject')">✖ መልስ (Reject)</button>
+                            <button type="button" class="btn btn-approve" onclick="handleTx(${Number(tx.id)}, 'approve')">✔ ተልኳል (Approve)</button>
+                            <button type="button" class="btn btn-reject" onclick="handleTx(${Number(tx.id)}, 'reject')">✖ መልስ (Reject)</button>
                         </div>
                     </div>
                 `).join('');
@@ -723,13 +733,13 @@
 
             // 5. Broadcasts History
             const bList = document.getElementById('broadcastsHistoryList');
-            if (data.broadcasts && data.broadcasts.length > 0) {
+            if (Array.isArray(data.broadcasts) && data.broadcasts.length > 0) {
                 bList.innerHTML = data.broadcasts.map(b => `
                     <div class="tx-item">
                         <div class="tx-meta">
-                            <b style="color:var(--gold);">${b.title}</b> <span style="color:var(--muted);">(${b.created_at})</span><br>
-                            <span>${b.message}</span><br>
-                            <span style="color:var(--blue); font-size:12px;">የደረሰው ብዛት: <b>${b.sent_count}</b></span>
+                            <b style="color:var(--gold);">${escapeHtml(b.title)}</b> <span style="color:var(--muted);">(${escapeHtml(b.created_at || '')})</span><br>
+                            <span>${escapeHtml(b.message)}</span><br>
+                            <span style="color:var(--blue); font-size:12px;">የደረሰው ብዛት: <b>${escapeHtml(b.sent_count ?? 0)}</b></span>
                         </div>
                     </div>
                 `).join('');
