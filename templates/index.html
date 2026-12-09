@@ -184,7 +184,6 @@
             color: var(--text-muted);
         }
 
-        /* Active Prize & 3 Tiers Box */
         .prize-box {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
@@ -276,7 +275,6 @@
             color: var(--text-muted);
         }
 
-        /* Winner Announcement Box (1st, 2nd, 3rd) */
         .winner-banner {
             background: linear-gradient(135deg, rgba(250, 204, 21, 0.14), rgba(34, 197, 94, 0.14));
             border: 2px solid var(--gold);
@@ -307,7 +305,6 @@
             border-color: var(--gold);
         }
 
-        /* 1 - 1000 Numbers Dashboard */
         .board-section {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
@@ -399,7 +396,6 @@
             text-decoration: none;
         }
 
-        /* Modals */
         .modal-overlay {
             position: fixed;
             inset: 0;
@@ -544,6 +540,28 @@
             gap: 10px;
         }
 
+        .kpi-mini-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .kpi-mini {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 12px;
+        }
+
+        .kpi-mini b {
+            display: block;
+            font-size: 15px;
+            color: var(--gold);
+            margin-top: 2px;
+        }
+
         .tx-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
@@ -572,6 +590,18 @@
         .btn-approve { background: var(--accent-green); color: #052e16; }
         .btn-reject { background: var(--accent-red); color: #fff; }
         .btn-draw { background: var(--accent-blue); color: #082f49; margin-top: 8px; }
+        .btn-full-dash {
+            width: 100%;
+            background: #2563eb;
+            color: #fff;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            margin-bottom: 12px;
+        }
 
         @media (max-width: 480px) {
             .admin-grid-2 { grid-template-columns: 1fr; }
@@ -857,11 +887,11 @@
         </div>
     </div>
 
-    <!-- 7. Integrated Admin Panel Modal -->
+    <!-- 7. Integrated Admin Panel Modal (Aligned with Admin Dashboard) -->
     <div class="modal-overlay" id="adminModal">
         <div class="modal-box wide">
             <div class="modal-header">
-                <h3 style="color: var(--gold);">🛠 Admin Panel • ልዩ እጣ</h3>
+                <h3 style="color: var(--gold);">👑 Admin Dashboard • ልዩ እጣ</h3>
                 <button type="button" class="close-btn" onclick="closeModal('adminModal')">&times;</button>
             </div>
 
@@ -878,11 +908,22 @@
                         <label>የይለፍ ቃል (Password)</label>
                         <input type="password" id="frontAdmPass" class="form-control" placeholder="••••••••" required>
                     </div>
-                    <button type="submit" class="btn-primary">ወደ አድሚን ፓነል ግባ</button>
+                    <button type="submit" class="btn-primary">ወደ አድሚን ዳሽቦርድ ግባ</button>
                 </form>
             </div>
 
             <div id="frontAdminContent" style="display:none;">
+                <a href="/admin" style="display:block; text-decoration:none;">
+                    <button type="button" class="btn-full-dash">↗ ሙሉውን Admin Dashboard (/admin) ክፈት</button>
+                </a>
+
+                <div class="kpi-mini-grid">
+                    <div class="kpi-mini">Total Users<b id="frontKpiUsers">0</b></div>
+                    <div class="kpi-mini">Active Users<b id="frontKpiActive" style="color:#4ade80;">0</b></div>
+                    <div class="kpi-mini">Total Revenue<b id="frontKpiRev">0.0 ETB</b></div>
+                    <div class="kpi-mini">Total Withdraws<b id="frontKpiWith" style="color:#c084fc;">0.0 ETB</b></div>
+                </div>
+
                 <div class="admin-section">
                     <h4>📊 የአሁኑ የእጣ ዙር</h4>
                     <div id="frontAdminRoundInfo" style="font-size: 13px; line-height: 1.55;">በመጫን ላይ...</div>
@@ -922,12 +963,12 @@
                 </div>
 
                 <div class="admin-section">
-                    <h4>📥 የሚጠበቁ Deposit ጥያቄዎች (Transaction ID)</h4>
+                    <h4>📥 Pending Deposits</h4>
                     <div id="frontDepositsList">በመጫን ላይ...</div>
                 </div>
 
                 <div class="admin-section">
-                    <h4>📤 የሚጠበቁ Withdraw ጥያቄዎች</h4>
+                    <h4>📤 Pending Withdrawals</h4>
                     <div id="frontWithdrawsList">በመጫን ላይ...</div>
                 </div>
             </div>
@@ -1271,8 +1312,6 @@
             box.innerHTML = html;
         }
 
-        // ================= FRONT-PAGE ADMIN PANEL FUNCTIONS =================
-
         async function openAdminPanel() {
             openModal('adminModal');
             await loadFrontAdminData();
@@ -1310,6 +1349,13 @@
             document.getElementById('frontAdminContent').style.display = 'block';
             const data = await res.json();
 
+            const usersArr = Array.isArray(data.users) ? data.users : [];
+            const activeArr = usersArr.filter(u => u.is_active !== false);
+            document.getElementById('frontKpiUsers').innerText = usersArr.length;
+            document.getElementById('frontKpiActive').innerText = activeArr.length;
+            document.getElementById('frontKpiRev').innerText = `${Number(data.total_revenue ?? 0).toFixed(1)} ETB`;
+            document.getElementById('frontKpiWith').innerText = `${Number(data.total_withdraws ?? 0).toFixed(1)} ETB`;
+
             const rBox = document.getElementById('frontAdminRoundInfo');
             if (data.round) {
                 const r = data.round;
@@ -1328,7 +1374,7 @@
             if (data.pending_deposits && data.pending_deposits.length > 0) {
                 dList.innerHTML = data.pending_deposits.map(tx => `
                     <div class="tx-card">
-                        <b>${tx.user_name}</b> (${tx.user_phone}) — <b style="color:#4ade80;">${tx.amount} ብር</b> (${tx.method})<br>
+                        <b>#${tx.user_id} — ${tx.user_name}</b> (${tx.user_phone}) — <b style="color:#4ade80;">${tx.amount} ብር</b> (${tx.method})<br>
                         Transaction ID: <b style="color:var(--gold);">${tx.tx_reference}</b>
                         <div class="tx-actions">
                             <button type="button" class="btn-sm btn-approve" onclick="frontHandleTx(${tx.id}, 'approve')">✔ Approve</button>
@@ -1337,14 +1383,14 @@
                     </div>
                 `).join('');
             } else {
-                dList.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">የሚጠበቅ Deposit የለም።</p>';
+                dList.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">ምንም የሚጠበቅ Deposit የለም።</p>';
             }
 
             const wList = document.getElementById('frontWithdrawsList');
             if (data.pending_withdraws && data.pending_withdraws.length > 0) {
                 wList.innerHTML = data.pending_withdraws.map(tx => `
                     <div class="tx-card">
-                        <b>${tx.user_name}</b> (${tx.user_phone}) — <b style="color:var(--gold);">${tx.amount} ብር</b> (${tx.method})<br>
+                        <b>#${tx.user_id} — ${tx.user_name}</b> (${tx.user_phone}) — <b style="color:var(--gold);">${tx.amount} ብር</b> (${tx.method})<br>
                         አካውንት: <b>${tx.tx_reference}</b>
                         <div class="tx-actions">
                             <button type="button" class="btn-sm btn-approve" onclick="frontHandleTx(${tx.id}, 'approve')">✔ Approve</button>
@@ -1353,7 +1399,7 @@
                     </div>
                 `).join('');
             } else {
-                wList.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">የሚጠበቅ Withdraw የለም።</p>';
+                wList.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">ምንም የሚጠበቅ Withdraw የለም።</p>';
             }
         }
 
