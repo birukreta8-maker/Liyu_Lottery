@@ -6,15 +6,19 @@
     <title>Admin Dashboard • ልዩ እጣ</title>
     <style>
         :root {
-            --bg-main: #0f172a;
-            --bg-card: #1e293b;
-            --bg-soft: #0f172a;
-            --border: #334155;
+            --bg-main: #090d16;
+            --bg-card: #11192b;
+            --bg-soft: #0c1220;
+            --border: #24324d;
             --gold: #facc15;
             --gold-dark: #eab308;
-            --green: #22c55e;
+            --green: #10b981;
+            --green-bright: #22c55e;
             --red: #ef4444;
-            --blue: #38bdf8;
+            --blue: #2563eb;
+            --sky: #38bdf8;
+            --purple: #8b5cf6;
+            --amber: #f59e0b;
             --text: #f8fafc;
             --muted: #94a3b8;
         }
@@ -29,13 +33,14 @@
         body {
             background: var(--bg-main);
             color: var(--text);
-            padding: 16px;
-            max-width: 1020px;
+            padding: 14px;
+            max-width: 1080px;
             margin: 0 auto;
-            padding-bottom: 68px;
+            padding-bottom: 72px;
         }
 
-        .top-bar {
+        /* Top Dashboard Header Bar */
+        .dash-topbar {
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
@@ -43,92 +48,227 @@
             gap: 12px;
             background: var(--bg-card);
             border: 1px solid var(--border);
-            padding: 14px 18px;
             border-radius: 16px;
-            margin-bottom: 20px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            padding: 12px 16px;
+            margin-bottom: 16px;
         }
 
-        .top-bar h1 {
-            color: var(--gold);
-            font-size: 20px;
+        .brand-block {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .brand-title {
+            font-size: 18px;
             font-weight: 800;
+            line-height: 1.15;
+            color: var(--text);
         }
 
-        .top-actions {
+        .brand-title span {
+            color: var(--gold);
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: 0.4px;
+        }
+
+        .search-box {
+            flex: 1 1 220px;
+            max-width: 340px;
+        }
+
+        .search-input {
+            width: 100%;
+            background: var(--bg-soft);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 9px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--sky);
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ad-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #2563eb, #38bdf8);
+            color: #fff;
+            font-weight: 800;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ad-meta {
+            font-size: 12px;
+            line-height: 1.25;
+        }
+
+        .ad-meta b {
+            display: block;
+            color: var(--text);
+        }
+
+        .ad-meta small {
+            color: var(--muted);
+        }
+
+        .nav-links {
             display: flex;
             flex-wrap: wrap;
-            gap: 14px;
+            gap: 10px;
             align-items: center;
+            margin-bottom: 16px;
+            font-size: 12.5px;
         }
 
-        .top-actions a,
-        .top-actions button {
-            color: var(--blue);
-            background: none;
-            border: none;
+        .nav-links a,
+        .nav-links button {
+            color: var(--sky);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 6px 11px;
+            border-radius: 9px;
             text-decoration: none;
-            font-size: 13px;
             font-weight: 700;
             cursor: pointer;
         }
 
-        .top-actions a:hover,
-        .top-actions button:hover {
-            text-decoration: underline;
-        }
-
-        .stats-strip {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-
-        .stat-box {
-            background: var(--bg-card);
+        /* Welcome Banner */
+        .welcome-banner {
+            background: linear-gradient(120deg, rgba(37, 99, 235, 0.22), rgba(139, 92, 246, 0.16), var(--bg-card));
             border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 14px;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
         }
 
-        .stat-label {
-            font-size: 12px;
-            color: var(--muted);
+        .welcome-crown {
+            font-size: 34px;
+            flex-shrink: 0;
+        }
+
+        .welcome-banner h2 {
+            font-size: 20px;
+            font-weight: 800;
             margin-bottom: 4px;
         }
 
-        .stat-val {
-            font-size: 19px;
-            font-weight: 800;
-            color: var(--gold);
+        .welcome-banner p {
+            font-size: 13px;
+            color: var(--muted);
         }
 
+        /* 4 Colored Stat Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .kpi-card {
+            border-radius: 16px;
+            padding: 15px 14px;
+            color: #fff;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+        }
+
+        .kpi-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+        .kpi-green { background: linear-gradient(135deg, #10b981, #059669); }
+        .kpi-amber { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .kpi-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            opacity: 0.95;
+            margin-bottom: 10px;
+        }
+
+        .kpi-val {
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1.25;
+            word-break: break-word;
+        }
+
+        /* Section Cards */
         .card {
             background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 16px;
-            padding: 18px;
-            margin-bottom: 20px;
+            padding: 16px;
+            margin-bottom: 16px;
         }
 
-        .card h2 {
-            font-size: 17px;
-            color: var(--gold);
-            margin-bottom: 14px;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 8px;
+        .card.accent-purple {
+            border-color: rgba(139, 92, 246, 0.55);
+        }
+
+        .card-head {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            flex-wrap: wrap;
+            margin-bottom: 14px;
         }
 
-        .grid-2 {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 12px;
+        .card-head h3 {
+            font-size: 16px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .live-pill {
+            background: rgba(16, 185, 129, 0.16);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .monitor-box {
+            background: var(--bg-soft);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 14px;
+            min-height: 110px;
+            font-size: 13px;
+            line-height: 1.65;
+        }
+
+        .monitor-empty {
+            text-align: center;
+            color: var(--muted);
+            padding: 18px 8px;
         }
 
         .form-group {
@@ -138,8 +278,9 @@
         .form-group label {
             display: block;
             font-size: 13px;
-            color: var(--muted);
-            margin-bottom: 5px;
+            color: #cbd5e1;
+            margin-bottom: 6px;
+            font-weight: 600;
         }
 
         .form-control {
@@ -149,17 +290,23 @@
             color: var(--text);
             padding: 10px 12px;
             border-radius: 10px;
-            font-size: 14px;
+            font-size: 13.5px;
         }
 
         textarea.form-control {
-            min-height: 90px;
+            min-height: 92px;
             resize: vertical;
         }
 
         .form-control:focus {
             outline: none;
-            border-color: var(--gold);
+            border-color: var(--sky);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
         }
 
         .btn {
@@ -169,25 +316,66 @@
             font-weight: 700;
             cursor: pointer;
             font-size: 12.5px;
-            transition: opacity 0.15s ease, transform 0.1s ease;
+            transition: transform 0.1s ease, opacity 0.15s ease;
         }
 
-        .btn:active {
-            transform: scale(0.98);
-        }
+        .btn:active { transform: scale(0.98); }
 
-        .btn-gold {
-            background: var(--gold);
-            color: #0f172a;
+        .btn-blue-full {
             width: 100%;
+            background: var(--blue);
+            color: #fff;
             padding: 12px;
-            font-size: 15px;
+            border-radius: 10px;
+            font-size: 14px;
             font-weight: 800;
-            margin-top: 4px;
+            cursor: pointer;
+            border: none;
         }
 
-        .btn-gold:hover {
-            background: var(--gold-dark);
+        .btn-gold-full {
+            width: 100%;
+            background: var(--gold);
+            color: #090d16;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-ban {
+            background: var(--red);
+            color: #fff;
+            padding: 6px 11px;
+            border-radius: 8px;
+            border: none;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-activate {
+            background: var(--green);
+            color: #052e16;
+            padding: 6px 11px;
+            border-radius: 8px;
+            border: none;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-history {
+            background: var(--blue);
+            color: #fff;
+            padding: 6px 11px;
+            border-radius: 8px;
+            border: none;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
         }
 
         .btn-approve {
@@ -202,169 +390,114 @@
         }
 
         .btn-draw {
-            background: var(--blue);
+            background: var(--sky);
             color: #082f49;
-            margin-top: 12px;
-        }
-
-        .btn-outline {
-            background: transparent;
-            color: var(--blue);
-            border: 1px solid var(--border);
-        }
-
-        .round-summary {
-            background: var(--bg-soft);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 14px;
-            font-size: 13.5px;
-            line-height: 1.65;
-        }
-
-        .prize-pills {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin: 10px 0;
-        }
-
-        .pill {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 6px 10px;
-            font-size: 12.5px;
-        }
-
-        .winners-box {
             margin-top: 10px;
-            padding: 10px 12px;
-            border-radius: 10px;
-            background: rgba(250, 204, 21, 0.08);
-            border: 1px solid rgba(250, 204, 21, 0.35);
-            color: var(--gold);
+        }
+
+        /* Tables */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table.dash-table {
+            width: 100%;
+            border-collapse: collapse;
             font-size: 13px;
-            line-height: 1.6;
         }
 
-        .tx-item,
-        .user-card {
-            background: var(--bg-soft);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 12px 14px;
-            margin-bottom: 10px;
+        table.dash-table th {
+            text-align: left;
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 12px;
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
         }
 
-        .tx-item {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
+        table.dash-table td {
+            padding: 12px 8px;
+            border-bottom: 1px solid rgba(36, 50, 77, 0.55);
+            vertical-align: middle;
         }
 
-        .user-top {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
+        .status-active {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: inline-block;
         }
 
-        .user-actions {
+        .status-suspended {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        .action-cell {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
         }
 
-        .tx-meta {
+        .empty-row-text {
+            text-align: center;
+            color: var(--muted);
+            padding: 16px 8px;
             font-size: 13px;
-            line-height: 1.6;
         }
 
-        .badge {
-            padding: 2px 8px;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 700;
-            margin-left: 6px;
-        }
-
-        .badge-pending {
-            background: rgba(250, 204, 21, 0.2);
-            color: var(--gold);
-        }
-
-        .badge-active {
-            background: rgba(34, 197, 94, 0.18);
-            color: var(--green);
-        }
-
-        .badge-suspended {
-            background: rgba(239, 68, 68, 0.2);
-            color: #fca5a5;
-        }
-
-        .badge-admin {
-            background: rgba(56, 189, 248, 0.2);
-            color: var(--blue);
-        }
-
-        .user-history-panel {
-            display: none;
-            margin-top: 12px;
-            padding-top: 12px;
-            border-top: 1px dashed var(--border);
+        .view-all-link {
+            color: var(--sky);
             font-size: 12.5px;
+            font-weight: 700;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .history-drawer {
+            display: none;
+            background: var(--bg-soft);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 8px;
+            font-size: 12px;
             line-height: 1.55;
         }
 
-        .history-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 12px;
-            margin-top: 6px;
-        }
-
-        .history-box {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 10px;
-        }
-
-        .history-box h4 {
-            font-size: 12.5px;
-            color: var(--blue);
-            margin-bottom: 6px;
-        }
-
-        .empty-msg {
-            color: var(--muted);
-            font-size: 13px;
-        }
-
-        .taken-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 10px;
-        }
-
-        .num-tag {
+        .round-box {
             background: var(--bg-soft);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 5px 9px;
-            font-size: 12px;
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 13px;
+            line-height: 1.65;
         }
 
-        .search-input {
-            max-width: 260px;
-            padding: 7px 11px;
-            font-size: 13px;
+        .prize-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .prize-chip {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
         }
 
         #inlineLoginBox {
@@ -372,13 +505,18 @@
             margin: 56px auto;
             display: none;
         }
+
+        @media (max-width: 720px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .grid-2 { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
 
     <!-- Inline Admin Login -->
     <div class="card" id="inlineLoginBox">
-        <h2>🔐 አድሚን መግቢያ (Admin Login)</h2>
+        <h3 style="color:var(--gold); margin-bottom:14px;">🔐 አድሚን መግቢያ (Admin Login)</h3>
         <form onsubmit="inlineAdminLogin(event)">
             <div class="form-group">
                 <label>የአድሚን ስልክ ቁጥር</label>
@@ -388,50 +526,85 @@
                 <label>የይለፍ ቃል (Password)</label>
                 <input type="password" id="admPass" class="form-control" placeholder="••••••••" required>
             </div>
-            <button type="submit" class="btn btn-gold">ወደ ዳሽቦርድ ግባ</button>
+            <button type="submit" class="btn-gold-full">ወደ ዳሽቦርድ ግባ</button>
         </form>
     </div>
 
     <!-- Main Admin Dashboard -->
     <div id="adminPanel" style="display:none;">
-        <div class="top-bar">
-            <h1>🛠 ልዩ እጣ — Admin Panel</h1>
-            <div class="top-actions">
-                <a href="/" target="_blank">← ዋና ገጽ</a>
-                <a href="/admin/login">Admin Login Page</a>
-                <button type="button" onclick="loadAdminData()">↻ አድስ</button>
+        <!-- Top Header Bar -->
+        <div class="dash-topbar">
+            <div class="brand-block">
+                <div class="brand-title">ልዩ እጣ <span>Admin</span></div>
+                <div class="brand-sub">Admin Dashboard • Play • Win • Grow</div>
+            </div>
+
+            <div class="search-box">
+                <input type="text" id="globalSearchInput" class="search-input" placeholder="Search users, transactions..." oninput="applyGlobalFilter()">
+            </div>
+
+            <div class="admin-profile">
+                <div class="ad-avatar">AD</div>
+                <div class="ad-meta">
+                    <b>Admin</b>
+                    <small>Super Admin</small>
+                </div>
             </div>
         </div>
 
-        <!-- Quick Summary Strip -->
-        <div class="stats-strip">
-            <div class="stat-box">
-                <div class="stat-label">ጠቅላላ የተመዘገቡ ተጠቃሚዎች</div>
-                <div class="stat-val" id="statTotalUsers">0</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">አክቲቭ (Active) ተጠቃሚዎች</div>
-                <div class="stat-val" id="statActiveUsers" style="color:var(--green);">0</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">ጠቅላላ የተጠቃሚዎች ሂሳብ</div>
-                <div class="stat-val" id="statTotalBalance">0.00 ብር</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">የተያዙ ቁጥሮች (Current Round)</div>
-                <div class="stat-val" id="statSoldTickets" style="color:var(--blue);">0</div>
+        <div class="nav-links">
+            <a href="/" target="_blank">← ዋና ገጽ</a>
+            <a href="/admin/login">Admin Login Page</a>
+            <button type="button" onclick="loadAdminData()">↻ አድስ (Refresh)</button>
+        </div>
+
+        <!-- Welcome Banner -->
+        <div class="welcome-banner">
+            <div class="welcome-crown">👑</div>
+            <div>
+                <h2>Welcome Back, Admin!</h2>
+                <p>Here's what's happening with your platform today.</p>
             </div>
         </div>
 
-        <!-- 1. Active Round Status -->
+        <!-- 4 Colored Summary Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card kpi-blue">
+                <div class="kpi-top">👥 Total Users</div>
+                <div class="kpi-val" id="kpiTotalUsers">0</div>
+            </div>
+            <div class="kpi-card kpi-green">
+                <div class="kpi-top">👤 Active Users</div>
+                <div class="kpi-val" id="kpiActiveUsers">0</div>
+            </div>
+            <div class="kpi-card kpi-amber">
+                <div class="kpi-top">💰 Total Revenue</div>
+                <div class="kpi-val" id="kpiTotalRevenue">0.0 ETB</div>
+            </div>
+            <div class="kpi-card kpi-purple">
+                <div class="kpi-top">💳 Total Withdraws</div>
+                <div class="kpi-val" id="kpiTotalWithdraws">0.0 ETB</div>
+            </div>
+        </div>
+
+        <!-- Live Activity / Chat Monitor -->
+        <div class="card accent-purple">
+            <div class="card-head">
+                <h3>💬 የቀጥታ እንቅስቃሴ ክትትል (Live Activity Monitor)</h3>
+                <span class="live-pill">● Real-Time Active</span>
+            </div>
+            <div class="monitor-box" id="liveActivityBox">
+                <div class="monitor-empty">ተጫዋቾች ቁጥር ሲያደርጉ እዚህ በቅጽበት ይታያል። 🎯</div>
+            </div>
+        </div>
+
+        <!-- Lottery Round Control (1st, 2nd, 3rd Prizes & Draw) -->
         <div class="card">
-            <h2>📊 የአሁኑ የእጣ ዙር ሁኔታ</h2>
-            <div id="activeRoundBox">በመጫን ላይ...</div>
-        </div>
+            <div class="card-head">
+                <h3>🎯 የእጣ ዙር አስተዳደር (Lottery Round & Draw)</h3>
+            </div>
+            <div id="activeRoundBox" style="margin-bottom:14px;">በመጫን ላይ...</div>
 
-        <!-- 2. Create New Lottery Round (1st, 2nd, 3rd Prizes) -->
-        <div class="card">
-            <h2>➕ አዲስ የእጣ ዙር ክፈት</h2>
             <form onsubmit="createRound(event)">
                 <div class="grid-2">
                     <div class="form-group">
@@ -459,54 +632,156 @@
                         <input type="number" id="totalNumbers" class="form-control" value="1000" min="3" required>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-gold">አዲስ እጣ አስጀምር</button>
+                <button type="submit" class="btn-gold-full">➕ አዲስ እጣ አስጀምር</button>
             </form>
         </div>
 
-        <!-- 3. Pending Deposit Requests -->
+        <!-- Broadcast & Media Notification -->
         <div class="card">
-            <h2>📥 የሚጠበቁ Deposit ጥያቄዎች (Transaction Number)</h2>
-            <div id="depositsList">በመጫን ላይ...</div>
-        </div>
-
-        <!-- 4. Pending Withdraw Requests -->
-        <div class="card">
-            <h2>📤 የሚጠበቁ Withdraw ጥያቄዎች</h2>
-            <div id="withdrawsList">በመጫን ላይ...</div>
-        </div>
-
-        <!-- 5. User Registration Tracker (Full Info, Active Status, Balance & History) -->
-        <div class="card">
-            <h2>
-                <span>👥 የተመዝጋቢዎች መከታተያ (Users, Status, Balance & History)</span>
-                <input type="text" id="userSearchInput" class="form-control search-input" placeholder="በስም ወይም በስልክ ፈልግ..." oninput="renderUsersList()">
-            </h2>
-            <div id="usersTrackerList">በመጫን ላይ...</div>
-        </div>
-
-        <!-- 6. Broadcast Center -->
-        <div class="card">
-            <h2>📢 ብሮድካስት መልዕክት ማስተላለፊያ (Broadcast)</h2>
+            <div class="card-head">
+                <h3>📢 ብሮድካስት እና ሚዲያ ኖቲፊኬሽን (Broadcast & Media Notification)</h3>
+            </div>
             <form onsubmit="sendBroadcast(event)">
                 <div class="form-group">
-                    <label>የማስታወቂያ / ብሮድካስት ርዕስ</label>
+                    <label>የማስታወቂያ ርዕስ (Title)</label>
                     <input type="text" id="broadcastTitle" class="form-control" placeholder="ለምሳሌ: አዲስ ዙር እጣ ተጀምሯል!" required>
                 </div>
                 <div class="form-group">
-                    <label>መልዕክት (Message)</label>
-                    <textarea id="broadcastMessage" class="form-control" placeholder="ለተጠቃሚዎች የሚተላለፍ መልዕክት እዚህ ይጻፉ..." required></textarea>
+                    <label>የመልዕክት ጽሑፍ (Message Content)</label>
+                    <textarea id="broadcastMessage" class="form-control" placeholder="ለተጠቃሚዎች የሚተላለፍ ማስታወቂያ ወይም አዲስ መረጃ እዚህ ይጻፉ..." required></textarea>
                 </div>
-                <button type="submit" class="btn btn-gold">📢 ብሮድካስት ላክ</button>
+                <div class="form-group">
+                    <label>ፎቶ ወይም ቪዲዮ አባሪ (Optional Media)</label>
+                    <input type="file" id="broadcastMedia" class="form-control" accept="image/*,video/*">
+                </div>
+                <button type="submit" class="btn-blue-full">🚀 ለሁሉም ተጠቃሚዎች ኖቲፊኬሽን ላክ (Send Broadcast)</button>
             </form>
-            <div style="margin-top:16px;">
-                <h3 style="font-size:14px; color:var(--blue); margin-bottom:8px;">የተላኩ ብሮድካስቶች ታሪክ</h3>
-                <div id="broadcastsHistoryList">በመጫን ላይ...</div>
+            <div id="broadcastsHistoryList" style="margin-top:14px;"></div>
+        </div>
+
+        <!-- Users Management Table -->
+        <div class="card">
+            <div class="card-head">
+                <h3>👥 የተጠቃሚዎች ዝርዝር (Users Management)</h3>
+                <button type="button" class="view-all-link" onclick="toggleShowAllUsers()">ሁሉንም ይመልከቱ →</button>
+            </div>
+            <div class="table-wrap">
+                <table class="dash-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>ስም / Username</th>
+                            <th>ኢሜል / ስልክ</th>
+                            <th>ስታተስ (Status)</th>
+                            <th>እርምጃ (Action)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        <tr><td colspan="5" class="empty-row-text">በመጫን ላይ...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="userHistoryDrawer" class="history-drawer"></div>
+        </div>
+
+        <!-- Pending Deposits Table -->
+        <div class="card">
+            <div class="card-head">
+                <h3>📥 Pending Deposits (የተቀማጭ ጥያቄዎች)</h3>
+            </div>
+            <div class="table-wrap">
+                <table class="dash-table">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Amount</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="depositsTableBody">
+                        <tr><td colspan="3" class="empty-row-text">ምንም የሚጠበቅ የዲፖዚት ጥያቄ የለም።</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pending Withdrawals Table -->
+        <div class="card">
+            <div class="card-head">
+                <h3>📤 Pending Withdrawals (የማውጣት ጥያቄዎች)</h3>
+            </div>
+            <div class="table-wrap">
+                <table class="dash-table">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Amount</th>
+                            <th>Account</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="withdrawsTableBody">
+                        <tr><td colspan="4" class="empty-row-text">ምንም የሚጠበቅ የዊዝድሮ ጥያቄ የለም።</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Support Tickets Table -->
+        <div class="card">
+            <div class="card-head">
+                <h3>🎧 የደንበኞች ድጋፍ ጥያቄዎች (Support Tickets)</h3>
+            </div>
+            <div class="table-wrap">
+                <table class="dash-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>ተጠቃሚ / ስም</th>
+                            <th>ርዕስ (Subject)</th>
+                            <th>መልዕክት</th>
+                            <th>ስታተስ</th>
+                            <th>እርምጃ / ምላሽ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="supportTicketsBody">
+                        <tr><td colspan="6" class="empty-row-text">ምንም አዲስ የድጋፍ ጥያቄ የለም።</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Password Reset Requests Table -->
+        <div class="card">
+            <div class="card-head">
+                <h3>🔐 የይለፍ ቃል ማግኛ ጥያቄዎች (Password Reset Requests)</h3>
+            </div>
+            <div class="table-wrap">
+                <table class="dash-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>መለያ (Phone / Email)</th>
+                            <th>ቀን / ሰዓት</th>
+                            <th>ስታተስ (Status)</th>
+                            <th>እርምጃ (Action)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="passwordResetsBody">
+                        <tr><td colspan="5" class="empty-row-text">ምንም የሚጠበቅ የይለፍ ቃል ጥያቄ የለም።</td></tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 
     <script>
         let cachedUsers = [];
+        let cachedDeposits = [];
+        let cachedWithdraws = [];
+        let cachedTickets = [];
+        let cachedResets = [];
+        let showAllUsers = false;
 
         function escapeHtml(value) {
             return String(value ?? '')
@@ -537,87 +812,208 @@
             }
         }
 
-        function renderUsersList() {
-            const q = (document.getElementById('userSearchInput')?.value || '').trim().toLowerCase();
-            const container = document.getElementById('usersTrackerList');
-            const filtered = cachedUsers.filter(u => {
+        function getSearchQuery() {
+            return (document.getElementById('globalSearchInput')?.value || '').trim().toLowerCase();
+        }
+
+        function toggleShowAllUsers() {
+            showAllUsers = !showAllUsers;
+            renderUsersTable();
+        }
+
+        function applyGlobalFilter() {
+            renderUsersTable();
+            renderDepositsTable();
+            renderWithdrawsTable();
+            renderSupportTickets();
+            renderPasswordResets();
+        }
+
+        function renderUsersTable() {
+            const q = getSearchQuery();
+            const tbody = document.getElementById('usersTableBody');
+
+            let filtered = cachedUsers.filter(u => {
                 if (!q) return true;
-                return (u.full_name || '').toLowerCase().includes(q) ||
-                       (u.phone || '').toLowerCase().includes(q) ||
-                       String(u.telegram_id || '').toLowerCase().includes(q);
+                return String(u.id).includes(q) ||
+                    (u.full_name || '').toLowerCase().includes(q) ||
+                    (u.phone || '').toLowerCase().includes(q) ||
+                    String(u.telegram_id || '').toLowerCase().includes(q);
             });
 
+            if (!q && !showAllUsers) {
+                filtered = filtered.slice(0, 8);
+            }
+
             if (!filtered.length) {
-                container.innerHTML = '<p class="empty-msg">ምንም ተጠቃሚ አልተገኘም።</p>';
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-row-text">ምንም ተጠቃሚ አልተገኘም።</td></tr>';
                 return;
             }
 
-            container.innerHTML = filtered.map(u => {
+            tbody.innerHTML = filtered.map(u => {
                 const isActive = u.is_active !== false;
-                const statusBadge = isActive
-                    ? '<span class="badge badge-active">ACTIVE</span>'
-                    : '<span class="badge badge-suspended">SUSPENDED</span>';
-                const roleBadge = u.is_admin
-                    ? '<span class="badge badge-admin">ADMIN</span>'
+                const badgeHtml = isActive
+                    ? '<span class="status-active">Active</span>'
+                    : '<span class="status-suspended">Suspended</span>';
+
+                const toggleBtn = !u.is_admin
+                    ? `<button type="button" class="${isActive ? 'btn-ban' : 'btn-activate'}" onclick="toggleUserStatus(${Number(u.id)})">${isActive ? 'አግድ' : 'አንቃ'}</button>`
                     : '';
 
-                const ticketsHtml = Array.isArray(u.ticket_history) && u.ticket_history.length
-                    ? u.ticket_history.map(tk => `<div>• <b>#${escapeHtml(tk.number)}</b> — ${escapeHtml(tk.round_title)} <span style="color:var(--muted);">(${escapeHtml(tk.date)})</span></div>`).join('')
-                    : '<div class="empty-msg">የተገዛ ቁጥር የለም።</div>';
-
-                const txHtml = Array.isArray(u.tx_history) && u.tx_history.length
-                    ? u.tx_history.map(tx => `<div>• <b>${escapeHtml((tx.type || '').toUpperCase())}</b> (${escapeHtml(tx.method)}): <b>${escapeHtml(tx.amount)} ብር</b> — <span style="color:var(--gold);">${escapeHtml(tx.status)}</span> <span style="color:var(--muted);">[${escapeHtml(tx.ref)}]</span></div>`).join('')
-                    : '<div class="empty-msg">የክፍያ ታሪክ የለም።</div>';
-
-                const toggleBtnText = isActive ? 'አግድ (Suspend)' : 'አንቃ (Activate)';
-
                 return `
-                    <div class="user-card">
-                        <div class="user-top">
-                            <div class="tx-meta">
-                                <b>${escapeHtml(u.full_name)}</b> (${escapeHtml(u.phone)}) ${statusBadge}${roleBadge}<br>
-                                ቀሪ ሂሳብ: <b style="color:var(--green);">${Number(u.balance || 0).toFixed(2)} ብር</b> |
-                                የተያዙ ቁጥሮች: <b>${escapeHtml(u.tickets_count ?? (u.ticket_history ? u.ticket_history.length : 0))}</b> |
-                                TG ID: <b>${escapeHtml(u.telegram_id || '-')}</b> |
-                                የተመዘገበበት: <b>${escapeHtml(u.created_at || '-')}</b>
+                    <tr>
+                        <td><b>${escapeHtml(u.id)}</b></td>
+                        <td><b>${escapeHtml(u.full_name)}</b><br><small style="color:var(--muted);">ቀሪ ሂሳብ: ${Number(u.balance || 0).toFixed(2)} ብር</small></td>
+                        <td>${escapeHtml(u.phone || u.telegram_id || '-')}</td>
+                        <td>${badgeHtml}</td>
+                        <td>
+                            <div class="action-cell">
+                                ${toggleBtn}
+                                <button type="button" class="btn-history" onclick="openUserHistory(${Number(u.id)})">ታሪክ</button>
                             </div>
-                            <div class="user-actions">
-                                <button type="button" class="btn btn-outline" onclick="toggleUserHistory(${Number(u.id)})">📜 ሂስቶሪ (History)</button>
-                                ${!u.is_admin ? `<button type="button" class="btn ${isActive ? 'btn-reject' : 'btn-approve'}" onclick="toggleUserStatus(${Number(u.id)})">${toggleBtnText}</button>` : ''}
-                            </div>
-                        </div>
-                        <div class="user-history-panel" id="userHistory_${Number(u.id)}">
-                            <div class="history-grid">
-                                <div class="history-box">
-                                    <h4>🎟 የቁጥር ግዢ ታሪክ (Tickets)</h4>
-                                    ${ticketsHtml}
-                                </div>
-                                <div class="history-box">
-                                    <h4>💳 የ Deposit / Withdraw ታሪክ</h4>
-                                    ${txHtml}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                        </td>
+                    </tr>
                 `;
             }).join('');
         }
 
-        function toggleUserHistory(userId) {
-            const el = document.getElementById(`userHistory_${userId}`);
-            if (!el) return;
-            el.style.display = (el.style.display === 'block') ? 'none' : 'block';
+        function openUserHistory(userId) {
+            const u = cachedUsers.find(item => Number(item.id) === Number(userId));
+            const drawer = document.getElementById('userHistoryDrawer');
+            if (!u || !drawer) return;
+
+            const ticketsHtml = Array.isArray(u.ticket_history) && u.ticket_history.length
+                ? u.ticket_history.map(t => `<div>• <b>#${escapeHtml(t.number)}</b> — ${escapeHtml(t.round_title)} (${escapeHtml(t.date)})</div>`).join('')
+                : '<div style="color:var(--muted);">የተገዛ ቁጥር የለም።</div>';
+
+            const txHtml = Array.isArray(u.tx_history) && u.tx_history.length
+                ? u.tx_history.map(tx => `<div>• <b>${escapeHtml((tx.type || '').toUpperCase())}</b> (${escapeHtml(tx.method)}): <b>${escapeHtml(tx.amount)} ብር</b> — [${escapeHtml(tx.status)}]</div>`).join('')
+                : '<div style="color:var(--muted);">የክፍያ ታሪክ የለም።</div>';
+
+            drawer.style.display = 'block';
+            drawer.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <b style="color:var(--gold);">📜 ${escapeHtml(u.full_name)} (${escapeHtml(u.phone)}) — ሙሉ ታሪክ</b>
+                    <button type="button" class="btn btn-reject" onclick="document.getElementById('userHistoryDrawer').style.display='none'">✕ ዝጋ</button>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <b style="color:var(--sky);">🎟 የቁጥር ግዢ ታሪክ</b>
+                        ${ticketsHtml}
+                    </div>
+                    <div>
+                        <b style="color:var(--green-bright);">💳 የDeposit / Withdraw ታሪክ</b>
+                        ${txHtml}
+                    </div>
+                </div>
+            `;
         }
 
-        async function toggleUserStatus(userId) {
-            const res = await fetch('/api/admin/user_status', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ user_id: userId })
+        function renderDepositsTable() {
+            const q = getSearchQuery();
+            const tbody = document.getElementById('depositsTableBody');
+            const items = cachedDeposits.filter(tx => {
+                if (!q) return true;
+                return String(tx.user_id || '').includes(q) ||
+                    (tx.user_name || '').toLowerCase().includes(q) ||
+                    (tx.user_phone || '').toLowerCase().includes(q) ||
+                    (tx.tx_reference || '').toLowerCase().includes(q);
             });
-            const data = await res.json();
-            alert(data.message);
-            if (data.success) loadAdminData();
+
+            if (!items.length) {
+                tbody.innerHTML = '<tr><td colspan="3" class="empty-row-text">ምንም የሚጠበቅ የዲፖዚት ጥያቄ የለም።</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = items.map(tx => `
+                <tr>
+                    <td><b>#${escapeHtml(tx.user_id)}</b><br><small style="color:var(--muted);">${escapeHtml(tx.user_name)} (${escapeHtml(tx.user_phone)})</small></td>
+                    <td><b style="color:var(--green-bright);">${escapeHtml(tx.amount)} ብር</b><br><small style="color:var(--gold);">Ref: ${escapeHtml(tx.tx_reference)}</small></td>
+                    <td>
+                        <button type="button" class="btn btn-approve" onclick="handleTx(${Number(tx.id)}, 'approve')">Approve</button>
+                        <button type="button" class="btn btn-reject" onclick="handleTx(${Number(tx.id)}, 'reject')">Reject</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderWithdrawsTable() {
+            const q = getSearchQuery();
+            const tbody = document.getElementById('withdrawsTableBody');
+            const items = cachedWithdraws.filter(tx => {
+                if (!q) return true;
+                return String(tx.user_id || '').includes(q) ||
+                    (tx.user_name || '').toLowerCase().includes(q) ||
+                    (tx.tx_reference || '').toLowerCase().includes(q);
+            });
+
+            if (!items.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-row-text">ምንም የሚጠበቅ የዊዝድሮ ጥያቄ የለም።</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = items.map(tx => `
+                <tr>
+                    <td><b>#${escapeHtml(tx.user_id)}</b><br><small style="color:var(--muted);">${escapeHtml(tx.user_name)}</small></td>
+                    <td><b style="color:var(--gold);">${escapeHtml(tx.amount)} ብር</b></td>
+                    <td>${escapeHtml(tx.method)} — <b>${escapeHtml(tx.tx_reference)}</b></td>
+                    <td>
+                        <button type="button" class="btn btn-approve" onclick="handleTx(${Number(tx.id)}, 'approve')">Approve</button>
+                        <button type="button" class="btn btn-reject" onclick="handleTx(${Number(tx.id)}, 'reject')">Reject</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderSupportTickets() {
+            const q = getSearchQuery();
+            const tbody = document.getElementById('supportTicketsBody');
+            const items = cachedTickets.filter(t => {
+                if (!q) return true;
+                return (t.user_name || '').toLowerCase().includes(q) ||
+                    (t.subject || '').toLowerCase().includes(q) ||
+                    (t.message || '').toLowerCase().includes(q);
+            });
+
+            if (!items.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-row-text">ምንም አዲስ የድጋፍ ጥያቄ የለም።</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = items.map(t => `
+                <tr>
+                    <td>#${escapeHtml(t.id)}</td>
+                    <td>${escapeHtml(t.user_name)}</td>
+                    <td>${escapeHtml(t.subject)}</td>
+                    <td>${escapeHtml(t.message)}</td>
+                    <td><span class="status-active">${escapeHtml(t.status || 'Open')}</span></td>
+                    <td><button type="button" class="btn btn-history" onclick="resolveTicket(${Number(t.id)})">ምላሽ ስጥ / ዝጋ</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderPasswordResets() {
+            const q = getSearchQuery();
+            const tbody = document.getElementById('passwordResetsBody');
+            const items = cachedResets.filter(r => {
+                if (!q) return true;
+                return (r.identifier || '').toLowerCase().includes(q);
+            });
+
+            if (!items.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-row-text">ምንም የሚጠበቅ የይለፍ ቃል ጥያቄ የለም።</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = items.map(r => `
+                <tr>
+                    <td>#${escapeHtml(r.id)}</td>
+                    <td><b>${escapeHtml(r.identifier)}</b></td>
+                    <td>${escapeHtml(r.created_at || '-')}</td>
+                    <td>${escapeHtml(r.status || 'Pending')}</td>
+                    <td><button type="button" class="btn btn-approve" onclick="approveReset(${Number(r.id)})">አጽድቅ</button></td>
+                </tr>
+            `).join('');
         }
 
         async function loadAdminData() {
@@ -632,17 +1028,32 @@
             document.getElementById('adminPanel').style.display = 'block';
             const data = await res.json();
 
-            // Summary strip
             cachedUsers = Array.isArray(data.users) ? data.users : [];
+            cachedDeposits = Array.isArray(data.pending_deposits) ? data.pending_deposits : [];
+            cachedWithdraws = Array.isArray(data.pending_withdraws) ? data.pending_withdraws : [];
+            cachedTickets = Array.isArray(data.support_tickets) ? data.support_tickets : [];
+            cachedResets = Array.isArray(data.password_resets) ? data.password_resets : [];
+
             const activeCount = cachedUsers.filter(u => u.is_active !== false).length;
-            const totalBal = cachedUsers.reduce((acc, u) => acc + Number(u.balance || 0), 0);
+            const totalRevenue = Number(data.total_revenue ?? 0);
+            const totalWithdraws = Number(data.total_withdraws ?? 0);
 
-            document.getElementById('statTotalUsers').textContent = cachedUsers.length;
-            document.getElementById('statActiveUsers').textContent = activeCount;
-            document.getElementById('statTotalBalance').textContent = `${totalBal.toFixed(2)} ብር`;
-            document.getElementById('statSoldTickets').textContent = Number(data.sold_count || 0);
+            document.getElementById('kpiTotalUsers').textContent = cachedUsers.length;
+            document.getElementById('kpiActiveUsers').textContent = activeCount;
+            document.getElementById('kpiTotalRevenue').textContent = `${totalRevenue.toFixed(1)} ETB`;
+            document.getElementById('kpiTotalWithdraws').textContent = `${totalWithdraws.toFixed(1)} ETB`;
 
-            // 1. Active Round
+            // Live Activity Monitor
+            const actBox = document.getElementById('liveActivityBox');
+            if (Array.isArray(data.taken_tickets) && data.taken_tickets.length > 0) {
+                actBox.innerHTML = data.taken_tickets.slice(-8).reverse().map(t =>
+                    `<div>🎯 ቁጥር <b>#${escapeHtml(t.number)}</b> በ <b>${escapeHtml(t.user_name)}</b> (${escapeHtml(t.user_phone)}) ተይዟል።</div>`
+                ).join('');
+            } else {
+                actBox.innerHTML = '<div class="monitor-empty">ተጫዋቾች ቁጥር ሲያደርጉ እዚህ በቅጽበት ይታያል። 🎯</div>';
+            }
+
+            // Active Lottery Round Box
             const rBox = document.getElementById('activeRoundBox');
             if (data.round) {
                 const r = data.round;
@@ -650,102 +1061,52 @@
                 const p2 = escapeHtml(r.second_prize_name || '20,000 ብር');
                 const p3 = escapeHtml(r.third_prize_name || '5,000 ብር');
 
-                let winnersHtml = '';
+                let winnerLine = '';
                 if (r.status === 'completed' && r.winning_number) {
-                    winnersHtml = `
-                        <div class="winners-box">
-                            <b>🎉 የዚህ ዙር አሸናፊዎች፦</b><br>
-                            🥇 <b>1ኛ እጣ (${p1}):</b> ቁጥር <b>#${escapeHtml(r.winning_number)}</b> — <b>${escapeHtml(r.winner_name)}</b> (${escapeHtml(r.winner_phone)})<br>
-                            ${r.second_winning_number ? `🥈 <b>2ኛ እጣ (${p2}):</b> ቁጥር <b>#${escapeHtml(r.second_winning_number)}</b> — <b>${escapeHtml(r.second_winner_name)}</b> (${escapeHtml(r.second_winner_phone)})<br>` : ''}
-                            ${r.third_winning_number ? `🥉 <b>3ኛ እጣ (${p3}):</b> ቁጥር <b>#${escapeHtml(r.third_winning_number)}</b> — <b>${escapeHtml(r.third_winner_name)}</b> (${escapeHtml(r.third_winner_phone)})` : ''}
-                        </div>
-                    `;
-                }
-
-                let takenHtml = '';
-                if (Array.isArray(data.taken_tickets) && data.taken_tickets.length > 0) {
-                    takenHtml = `
-                        <div class="taken-tags">
-                            ${data.taken_tickets.map(t => `<span class="num-tag">#${escapeHtml(t.number)} — ${escapeHtml(t.user_name)}</span>`).join('')}
-                        </div>
-                    `;
+                    winnerLine = `<div style="margin-top:8px; color:var(--gold);"><b>🎉 አሸናፊዎች:</b> 1ኛ #${escapeHtml(r.winning_number)} (${escapeHtml(r.winner_name)}) | 2ኛ #${escapeHtml(r.second_winning_number || '-')} | 3ኛ #${escapeHtml(r.third_winning_number || '-')}</div>`;
                 }
 
                 rBox.innerHTML = `
-                    <div class="round-summary">
+                    <div class="round-box">
                         <div><b>ርዕስ:</b> ${escapeHtml(r.title)} | <b>ዋጋ:</b> ${escapeHtml(r.ticket_price)} ብር | <b>የተያዙ:</b> ${escapeHtml(data.sold_count)} / ${escapeHtml(r.total_numbers)} | <b>ሁኔታ:</b> <b>${escapeHtml(r.status)}</b></div>
-                        <div class="prize-pills">
-                            <span class="pill">🥇 1ኛ: <b>${p1}</b></span>
-                            <span class="pill">🥈 2ኛ: <b>${p2}</b></span>
-                            <span class="pill">🥉 3ኛ: <b>${p3}</b></span>
+                        <div class="prize-row">
+                            <span class="prize-chip">🥇 1ኛ: <b>${p1}</b></span>
+                            <span class="prize-chip">🥈 2ኛ: <b>${p2}</b></span>
+                            <span class="prize-chip">🥉 3ኛ: <b>${p3}</b></span>
                         </div>
-                        ${winnersHtml}
-                        ${takenHtml}
+                        ${winnerLine}
                     </div>
-                    ${r.status === 'active' && Number(data.sold_count || 0) > 0 ? `<button type="button" class="btn btn-draw" onclick="forceDraw(${Number(r.id)})">🎲 አሁኑኑ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊ አውጣ (Draw Now)</button>` : ''}
+                    ${r.status === 'active' && Number(data.sold_count || 0) > 0 ? `<button type="button" class="btn btn-draw" onclick="forceDraw(${Number(r.id)})">🎲 አሁኑኑ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊ አውጣ</button>` : ''}
                 `;
             } else {
-                rBox.innerHTML = '<p class="empty-msg">ምንም ክፍት የእጣ ዙር የለም። ከታች አዲስ ይክፈቱ።</p>';
+                rBox.innerHTML = '<div class="empty-row-text">ክፍት የእጣ ዙር የለም።</div>';
             }
 
-            // 2. Pending Deposits
-            const dList = document.getElementById('depositsList');
-            if (Array.isArray(data.pending_deposits) && data.pending_deposits.length > 0) {
-                dList.innerHTML = data.pending_deposits.map(tx => `
-                    <div class="tx-item">
-                        <div class="tx-meta">
-                            <b>${escapeHtml(tx.user_name)}</b> (${escapeHtml(tx.user_phone)}) <span class="badge badge-pending">PENDING</span><br>
-                            ዘዴ: <b>${escapeHtml(tx.method)}</b> | መጠን: <b style="color:var(--green);">${escapeHtml(tx.amount)} ብር</b><br>
-                            Transaction ID: <b style="color:var(--gold);">${escapeHtml(tx.tx_reference)}</b>
-                        </div>
-                        <div>
-                            <button type="button" class="btn btn-approve" onclick="handleTx(${Number(tx.id)}, 'approve')">✔ Approve</button>
-                            <button type="button" class="btn btn-reject" onclick="handleTx(${Number(tx.id)}, 'reject')">✖ Reject</button>
-                        </div>
-                    </div>
-                `).join('');
-            } else {
-                dList.innerHTML = '<p class="empty-msg">የሚጠበቅ Deposit የለም።</p>';
-            }
-
-            // 3. Pending Withdraws
-            const wList = document.getElementById('withdrawsList');
-            if (Array.isArray(data.pending_withdraws) && data.pending_withdraws.length > 0) {
-                wList.innerHTML = data.pending_withdraws.map(tx => `
-                    <div class="tx-item">
-                        <div class="tx-meta">
-                            <b>${escapeHtml(tx.user_name)}</b> (${escapeHtml(tx.user_phone)}) <span class="badge badge-pending">PENDING</span><br>
-                            ዘዴ: <b>${escapeHtml(tx.method)}</b> | መጠን: <b style="color:var(--gold);">${escapeHtml(tx.amount)} ብር</b><br>
-                            መቀበያ አካውንት: <b>${escapeHtml(tx.tx_reference)}</b>
-                        </div>
-                        <div>
-                            <button type="button" class="btn btn-approve" onclick="handleTx(${Number(tx.id)}, 'approve')">✔ ተልኳል (Approve)</button>
-                            <button type="button" class="btn btn-reject" onclick="handleTx(${Number(tx.id)}, 'reject')">✖ መልስ (Reject)</button>
-                        </div>
-                    </div>
-                `).join('');
-            } else {
-                wList.innerHTML = '<p class="empty-msg">የሚጠበቅ Withdraw የለም።</p>';
-            }
-
-            // 4. Users Tracker
-            renderUsersList();
-
-            // 5. Broadcasts History
+            // Broadcasts History
             const bList = document.getElementById('broadcastsHistoryList');
             if (Array.isArray(data.broadcasts) && data.broadcasts.length > 0) {
-                bList.innerHTML = data.broadcasts.map(b => `
-                    <div class="tx-item">
-                        <div class="tx-meta">
-                            <b style="color:var(--gold);">${escapeHtml(b.title)}</b> <span style="color:var(--muted);">(${escapeHtml(b.created_at || '')})</span><br>
-                            <span>${escapeHtml(b.message)}</span><br>
-                            <span style="color:var(--blue); font-size:12px;">የደረሰው ብዛት: <b>${escapeHtml(b.sent_count ?? 0)}</b></span>
-                        </div>
+                bList.innerHTML = data.broadcasts.slice(0, 5).map(b => `
+                    <div class="round-box" style="margin-bottom:8px;">
+                        <b style="color:var(--gold);">${escapeHtml(b.title)}</b> <small style="color:var(--muted);">(${escapeHtml(b.created_at || '')})</small><br>
+                        <span>${escapeHtml(b.message)}</span>
                     </div>
                 `).join('');
             } else {
-                bList.innerHTML = '<p class="empty-msg">እስካሁን የተላከ ብሮድካስት የለም።</p>';
+                bList.innerHTML = '';
             }
+
+            applyGlobalFilter();
+        }
+
+        async function toggleUserStatus(userId) {
+            const res = await fetch('/api/admin/user_status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: userId })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) loadAdminData();
         }
 
         async function createRound(e) {
@@ -797,12 +1158,16 @@
             e.preventDefault();
             const title = document.getElementById('broadcastTitle').value.trim();
             const message = document.getElementById('broadcastMessage').value.trim();
+            const fileInput = document.getElementById('broadcastMedia');
+            const mediaName = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : '';
+            const fullMessage = mediaName ? `${message}\n[Media: ${mediaName}]` : message;
+
             if (!confirm("ይህንን ብሮድካስት ለተጠቃሚዎች መላክ ይፈልጋሉ?")) return;
 
             const res = await fetch('/api/admin/broadcast', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, message })
+                body: JSON.stringify({ title, message: fullMessage })
             });
             const data = await res.json();
             alert(data.message);
@@ -810,6 +1175,32 @@
                 e.target.reset();
                 loadAdminData();
             }
+        }
+
+        async function resolveTicket(ticketId) {
+            const reply = prompt("የድጋፍ ጥያቄ ምላሽ ያስገቡ:");
+            if (reply === null) return;
+            const res = await fetch('/api/admin/support/resolve', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ticket_id: ticketId, reply: reply })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) loadAdminData();
+        }
+
+        async function approveReset(resetId) {
+            const newPass = prompt("አዲስ ጊዜያዊ የይለፍ ቃል ያስገቡ:");
+            if (!newPass) return;
+            const res = await fetch('/api/admin/password_reset/approve', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reset_id: resetId, new_password: newPass })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) loadAdminData();
         }
 
         loadAdminData();
