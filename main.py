@@ -53,6 +53,26 @@ class Broadcast(db.Model):
     created_at = db.Column(db.DateTime, server_default=db.func.now())
 
 
+class SupportTicket(db.Model):
+    __tablename__ = 'support_tickets'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, nullable=True)
+    user_name = db.Column(db.String(120), nullable=False)
+    subject = db.Column(db.String(160), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    reply = db.Column(db.Text, nullable=True)
+    status = db.Column(db.String(30), default='open')
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+
+class PasswordResetRequest(db.Model):
+    __tablename__ = 'password_reset_requests'
+    id = db.Column(db.Integer, primary_key=True)
+    identifier = db.Column(db.String(120), nullable=False)
+    status = db.Column(db.String(30), default='pending')
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+
 def ensure_schema_updates():
     """Safely add 2nd/3rd prize and user active status columns if upgrading."""
     alter_statements = [
@@ -563,6 +583,7 @@ def admin_dashboard():
         u = db.session.get(User, tx.user_id)
         return {
             'id': tx.id,
+            'user_id': tx.user_id,
             'user_name': u.full_name if u else 'Unknown',
             'user_phone': u.phone if u else '',
             'method': tx.method,
@@ -580,7 +601,11 @@ def admin_dashboard():
         Transaction.query.filter_by(tx_type='withdraw', status='pending').order_by(Transaction.id.asc()).all()
     ]
 
-    # Registered Users with Full Details, Active Status, Balance & History
+    approved_deposits = Transaction.query.filter_by(tx_type='deposit', status='approved').all()
+    approved_withdraws = Transaction.query.filter_by(tx_type='withdraw', status='approved').all()
+    total_revenue = sum(float(tx.amount or 0) for tx in approved_deposits)
+    total_withdraws = sum(float(tx.amount or 0) for tx in approved_withdraws)
+
     all_users = User.query.order_by(User.id.desc()).all()
     users_list = []
     for u in all_users:
@@ -628,6 +653,25 @@ def admin_dashboard():
         } for b in Broadcast.query.order_by(Broadcast.id.desc()).limit(15).all()
     ]
 
+    support_list = [
+        {
+            'id': t.id,
+            'user_name': t.user_name,
+            'subject': t.subject,
+            'message': t.message,
+            'status': t.status
+        } for t in SupportTicket.query.filter_by(status='open').order_by(SupportTicket.id.desc()).all()
+    ]
+
+    resets_list = [
+        {
+            'id': r.id,
+            'identifier': r.identifier,
+            'status': r.status,
+            'created_at': r.created_at.strftime('%Y-%m-%d %H:%M') if r.created_at else ''
+        } for r in PasswordResetRequest.query.filter_by(status='pending').order_by(PasswordResetRequest.id.desc()).all()
+    ]
+
     return jsonify({
         'round': {
             'id': current_round.id,
@@ -652,8 +696,12 @@ def admin_dashboard():
         'taken_tickets': taken_tickets_data,
         'pending_deposits': pending_deposits,
         'pending_withdraws': pending_withdraws,
+        'total_revenue': round(total_revenue, 2),
+        'total_withdraws': round(total_withdraws, 2),
         'users': users_list,
         'broadcasts': broadcasts_list,
+        'support_tickets': support_list,
+        'password_resets': resets_list,
         'telegram_bot_configured': bool(TELEGRAM_BOT_TOKEN)
     })
 
@@ -824,6 +872,44 @@ def admin_send_broadcast():
         msg_out = 'ብሮድካስት በተሳካ ሁኔታ ተመዝግቦ በሲስተሙ ተሰራጭቷል። (የቴሌግራም Bot ለመላክ TELEGRAM_BOT_TOKEN ያስገቡ)።'
 
     return jsonify({'success': True, 'message': msg_out})
+
+
+@app.route('/api/admin/support/resolve', methods=['POST'])
+def admin_resolve_support():
+    _, err = require_admin()
+    if err:
+        return err
+
+    data = request.get_json() or {}
+    ticket = db.session.get(SupportTicket, data.get('ticket_id'))
+    if not ticket:
+        return jsonify({'success': False, 'message': 'የድጋፍ ጥያቄው አልተገኘም።'}), 404
+
+    ticket.reply = (data.get('reply') or '').strip()
+    ticket.status = 'resolved'
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'የድጋፍ ጥያቄው ምላሽ ተሰጥቶበት ተዘግቷል።'})
+
+
+@app.route('/api/admin/password_reset/approve', methods=['POST'])
+def admin_approve_password_reset():
+    _, err = require_admin()
+    if err:
+        return err
+
+    data = request.get_json() or {}
+    req_obj = db.session.get(PasswordResetRequest, data.get('reset_id'))
+    new_password = data.get('new_password') or ''
+    if not req_obj or not new_password:
+        return jsonify({'success': False, 'message': 'ትክክለኛ መረጃ ያስገቡ።'}), 400
+
+    target_user = User.query.filter_by(phone=req_obj.identifier).first()
+    if target_user:
+        target_user.password_hash = generate_password_hash(new_password)
+
+    req_obj.status = 'approved'
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'አዲስ የይለፍ ቃል በተሳካ ሁኔታ ተዘጋጅቷል።'})
 
 
 if __name__ == '__main__':
