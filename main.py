@@ -1,6 +1,7 @@
 import os
 import random
 from flask import Flask, render_template, request, jsonify, session
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, User, LotteryRound, Ticket, Transaction
@@ -14,7 +15,7 @@ app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'None' if is_production else 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = is_production
 
-# Database Config (PostgreSQL via DATABASE_URL or local SQLite fallback)
+# Database Config
 database_url = os.environ.get('DATABASE_URL', 'sqlite:///liyu_eta.db')
 if database_url.startswith('postgres://'):
     database_url = database_url.replace('postgres://', 'postgresql://', 1)
@@ -22,17 +23,40 @@ if database_url.startswith('postgres://'):
 app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# Payment account details shown on Deposit modal (update via environment variables)
+# Updated Payment Accounts (Telebirr & CBE)
 PAYMENT_ACCOUNTS = {
-    'telebirr': os.environ.get('TELEBIRR_ACCOUNT', '0911000000 (የቴሌብር ስም ያስገቡ)'),
-    'cbe': os.environ.get('CBE_ACCOUNT', '1000123456789 (የንግድ ባንክ ስም ያስገቡ)')
+    'telebirr': os.environ.get('TELEBIRR_ACCOUNT', '0914657022'),
+    'cbe': os.environ.get('CBE_ACCOUNT', '1000189918155')
 }
 
 db.init_app(app)
 
 
+def ensure_schema_updates():
+    """Safely add 2nd/3rd prize columns if upgrading an existing database."""
+    alter_statements = [
+        "ALTER TABLE lottery_rounds ADD COLUMN second_prize_name VARCHAR(150)",
+        "ALTER TABLE lottery_rounds ADD COLUMN second_prize_cash FLOAT DEFAULT 20000.0",
+        "ALTER TABLE lottery_rounds ADD COLUMN third_prize_name VARCHAR(150)",
+        "ALTER TABLE lottery_rounds ADD COLUMN third_prize_cash FLOAT DEFAULT 5000.0",
+        "ALTER TABLE lottery_rounds ADD COLUMN second_winning_number INTEGER",
+        "ALTER TABLE lottery_rounds ADD COLUMN second_winner_name VARCHAR(120)",
+        "ALTER TABLE lottery_rounds ADD COLUMN second_winner_phone VARCHAR(30)",
+        "ALTER TABLE lottery_rounds ADD COLUMN third_winning_number INTEGER",
+        "ALTER TABLE lottery_rounds ADD COLUMN third_winner_name VARCHAR(120)",
+        "ALTER TABLE lottery_rounds ADD COLUMN third_winner_phone VARCHAR(30)",
+    ]
+    for stmt in alter_statements:
+        try:
+            db.session.execute(text(stmt))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+
 def init_db_and_defaults():
     db.create_all()
+    ensure_schema_updates()
 
     admin_phone = (os.environ.get('ADMIN_PHONE') or '0911000000').strip()
     admin_pass = os.environ.get('ADMIN_PASSWORD') or 'admin123'
@@ -54,12 +78,23 @@ def init_db_and_defaults():
     if not active_round and LotteryRound.query.count() == 0:
         first_round = LotteryRound(
             title='ዙር 1 • ልዩ እጣ',
-            prize_name='43 ኢንች ስማርት ቴሌቪዥን',
+            prize_name='43 inch television',
+            second_prize_name='20,000 ብር',
+            second_prize_cash=20000.0,
+            third_prize_name='5,000 ብር',
+            third_prize_cash=5000.0,
             ticket_price=100.0,
             total_numbers=1000,
             status='active'
         )
         db.session.add(first_round)
+    elif active_round:
+        # Update active round prizes to the new 1st, 2nd, 3rd structure
+        active_round.prize_name = '43 inch television'
+        active_round.second_prize_name = '20,000 ብር'
+        active_round.second_prize_cash = 20000.0
+        active_round.third_prize_name = '5,000 ብር'
+        active_round.third_prize_cash = 5000.0
 
     db.session.commit()
 
@@ -80,13 +115,38 @@ def draw_winner_for_round(round_obj):
     if not tickets:
         return False
 
-    winning_ticket = random.choice(tickets)
-    winner_user = db.session.get(User, winning_ticket.user_id)
+    # Pick up to 3 distinct winning tickets (1st, 2nd, 3rd)
+    sample_count = min(3, len(tickets))
+    winners = random.sample(tickets, sample_count)
+
+    # 1st Winner
+    t1 = winners[0]
+    u1 = db.session.get(User, t1.user_id)
+    round_obj.winning_number = t1.number
+    round_obj.winner_name = u1.full_name if u1 else 'አሸናፊ 1'
+    round_obj.winner_phone = u1.phone if u1 else ''
+
+    # 2nd Winner
+    if sample_count >= 2:
+        t2 = winners[1]
+        u2 = db.session.get(User, t2.user_id)
+        round_obj.second_winning_number = t2.number
+        round_obj.second_winner_name = u2.full_name if u2 else 'አሸናፊ 2'
+        round_obj.second_winner_phone = u2.phone if u2 else ''
+        if u2 and round_obj.second_prize_cash:
+            u2.balance = float(u2.balance) + float(round_obj.second_prize_cash)
+
+    # 3rd Winner
+    if sample_count >= 3:
+        t3 = winners[2]
+        u3 = db.session.get(User, t3.user_id)
+        round_obj.third_winning_number = t3.number
+        round_obj.third_winner_name = u3.full_name if u3 else 'አሸናፊ 3'
+        round_obj.third_winner_phone = u3.phone if u3 else ''
+        if u3 and round_obj.third_prize_cash:
+            u3.balance = float(u3.balance) + float(round_obj.third_prize_cash)
 
     round_obj.status = 'completed'
-    round_obj.winning_number = winning_ticket.number
-    round_obj.winner_name = winner_user.full_name if winner_user else 'አሸናፊ'
-    round_obj.winner_phone = winner_user.phone if winner_user else ''
     db.session.commit()
     return True
 
@@ -124,14 +184,12 @@ def api_state():
     tg_id = request.args.get('telegram_id')
     user = get_current_user()
 
-    # Auto-login if opened inside Telegram Mini App and telegram_id matches a registered user
     if not user and tg_id:
         tg_user = User.query.filter_by(telegram_id=str(tg_id)).first()
         if tg_user:
             session['user_id'] = tg_user.id
             user = tg_user
 
-    # Show active round; if none active, show latest round
     current_round = LotteryRound.query.filter_by(status='active').order_by(LotteryRound.id.desc()).first()
     if not current_round:
         current_round = LotteryRound.query.order_by(LotteryRound.id.desc()).first()
@@ -158,13 +216,21 @@ def api_state():
             'id': current_round.id,
             'title': current_round.title,
             'prize_name': current_round.prize_name,
+            'second_prize_name': current_round.second_prize_name or '20,000 ብር',
+            'third_prize_name': current_round.third_prize_name or '5,000 ብር',
             'prize_image': current_round.prize_image,
             'ticket_price': current_round.ticket_price,
             'total_numbers': current_round.total_numbers,
             'status': current_round.status,
             'winning_number': current_round.winning_number,
             'winner_name': current_round.winner_name,
-            'winner_phone': current_round.winner_phone
+            'winner_phone': current_round.winner_phone,
+            'second_winning_number': current_round.second_winning_number,
+            'second_winner_name': current_round.second_winner_name,
+            'second_winner_phone': current_round.second_winner_phone,
+            'third_winning_number': current_round.third_winning_number,
+            'third_winner_name': current_round.third_winner_name,
+            'third_winner_phone': current_round.third_winner_phone
         } if current_round else None,
         'taken_numbers': taken_numbers,
         'my_numbers': my_numbers
@@ -270,13 +336,12 @@ def api_buy_ticket():
         db.session.rollback()
         return jsonify({'success': False, 'message': f'ቁጥር #{number} ገና አሁን በሌላ ሰው ተይዟል።'}), 409
 
-    # Auto-draw winner once all round numbers (e.g., 1,000) are sold
     sold_count = Ticket.query.filter_by(round_id=active_round.id).count()
     if sold_count >= active_round.total_numbers:
         draw_winner_for_round(active_round)
         return jsonify({
             'success': True,
-            'message': f'ቁጥር #{number} ተይዟል! {active_round.total_numbers} ቁጥሮች ስለተጠናቀቁ አሸናፊው ወጥቷል!'
+            'message': f'ቁጥር #{number} ተይዟል! {active_round.total_numbers} ቁጥሮች ስለተጠናቀቁ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊዎች ወጥተዋል!'
         })
 
     return jsonify({'success': True, 'message': f'ቁጥር #{number} በተሳካ ሁኔታ ተይዟል!'})
@@ -425,12 +490,20 @@ def admin_dashboard():
             'id': current_round.id,
             'title': current_round.title,
             'prize_name': current_round.prize_name,
+            'second_prize_name': current_round.second_prize_name or '20,000 ብር',
+            'third_prize_name': current_round.third_prize_name or '5,000 ብር',
             'ticket_price': current_round.ticket_price,
             'total_numbers': current_round.total_numbers,
             'status': current_round.status,
             'winning_number': current_round.winning_number,
             'winner_name': current_round.winner_name,
-            'winner_phone': current_round.winner_phone
+            'winner_phone': current_round.winner_phone,
+            'second_winning_number': current_round.second_winning_number,
+            'second_winner_name': current_round.second_winner_name,
+            'second_winner_phone': current_round.second_winner_phone,
+            'third_winning_number': current_round.third_winning_number,
+            'third_winner_name': current_round.third_winner_name,
+            'third_winner_phone': current_round.third_winner_phone
         } if current_round else None,
         'sold_count': sold_count,
         'pending_deposits': pending_deposits,
@@ -446,16 +519,20 @@ def admin_create_round():
 
     data = request.get_json() or {}
     title = (data.get('title') or '').strip()
-    prize_name = (data.get('prize_name') or '').strip()
+    prize_name = (data.get('prize_name') or '43 inch television').strip()
+    second_prize_name = (data.get('second_prize_name') or '20,000 ብር').strip()
+    third_prize_name = (data.get('third_prize_name') or '5,000 ብር').strip()
 
     try:
         ticket_price = float(data.get('ticket_price', 100))
         total_numbers = int(data.get('total_numbers', 1000))
+        second_prize_cash = float(data.get('second_prize_cash', 20000))
+        third_prize_cash = float(data.get('third_prize_cash', 5000))
     except (TypeError, ValueError):
         return jsonify({'success': False, 'message': 'ዋጋ እና የቁጥር ብዛት ትክክለኛ መሆን አለባቸው።'}), 400
 
-    if not title or not prize_name or ticket_price <= 0 or total_numbers < 2:
-        return jsonify({'success': False, 'message': 'እባክዎ ሁሉንም መረጃ በትክክል ይሙሉ።'}), 400
+    if not title or not prize_name or ticket_price <= 0 or total_numbers < 3:
+        return jsonify({'success': False, 'message': 'እባክዎ ሁሉንም መረጃ በትክክል ይሙሉ (ቢያንስ 3 ቁጥር)።'}), 400
 
     for r in LotteryRound.query.filter_by(status='active').all():
         r.status = 'completed'
@@ -463,6 +540,10 @@ def admin_create_round():
     new_round = LotteryRound(
         title=title,
         prize_name=prize_name,
+        second_prize_name=second_prize_name,
+        second_prize_cash=second_prize_cash,
+        third_prize_name=third_prize_name,
+        third_prize_cash=third_prize_cash,
         ticket_price=ticket_price,
         total_numbers=total_numbers,
         status='active'
@@ -529,7 +610,7 @@ def admin_draw_winner():
 
     return jsonify({
         'success': True,
-        'message': f'አሸናፊ ቁጥር #{round_obj.winning_number} ({round_obj.winner_name}) ወጥቷል!'
+        'message': f'1ኛ: #{round_obj.winning_number} ({round_obj.winner_name}) | 2ኛ: #{round_obj.second_winning_number or "-"} | 3ኛ: #{round_obj.third_winning_number or "-"}'
     })
 
 
