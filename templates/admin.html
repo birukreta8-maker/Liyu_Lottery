@@ -8,6 +8,7 @@
         :root {
             --bg-main: #0f172a;
             --bg-card: #1e293b;
+            --bg-soft: #0f172a;
             --border: #334155;
             --gold: #facc15;
             --gold-dark: #eab308;
@@ -29,9 +30,9 @@
             background: var(--bg-main);
             color: var(--text);
             padding: 16px;
-            max-width: 960px;
+            max-width: 980px;
             margin: 0 auto;
-            padding-bottom: 60px;
+            padding-bottom: 64px;
         }
 
         .top-bar {
@@ -39,26 +40,30 @@
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             background: var(--bg-card);
             border: 1px solid var(--border);
             padding: 14px 18px;
-            border-radius: 14px;
+            border-radius: 16px;
             margin-bottom: 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
         }
 
         .top-bar h1 {
             color: var(--gold);
             font-size: 20px;
+            font-weight: 800;
         }
 
         .top-actions {
             display: flex;
+            flex-wrap: wrap;
             gap: 14px;
             align-items: center;
         }
 
-        .top-actions a, .top-actions button {
+        .top-actions a,
+        .top-actions button {
             color: var(--blue);
             background: none;
             border: none;
@@ -66,6 +71,11 @@
             font-size: 13px;
             font-weight: 700;
             cursor: pointer;
+        }
+
+        .top-actions a:hover,
+        .top-actions button:hover {
+            text-decoration: underline;
         }
 
         .card {
@@ -103,12 +113,17 @@
 
         .form-control {
             width: 100%;
-            background: #0f172a;
+            background: var(--bg-soft);
             border: 1px solid var(--border);
             color: var(--text);
             padding: 10px 12px;
             border-radius: 10px;
             font-size: 14px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--gold);
         }
 
         .btn {
@@ -118,6 +133,11 @@
             font-weight: 700;
             cursor: pointer;
             font-size: 13px;
+            transition: opacity 0.15s ease, transform 0.1s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
         }
 
         .btn-gold {
@@ -126,6 +146,8 @@
             width: 100%;
             padding: 12px;
             font-size: 15px;
+            font-weight: 800;
+            margin-top: 4px;
         }
 
         .btn-gold:hover {
@@ -149,11 +171,46 @@
             margin-top: 12px;
         }
 
-        .tx-item {
-            background: #0f172a;
+        .round-summary {
+            background: var(--bg-soft);
             border: 1px solid var(--border);
             border-radius: 12px;
-            padding: 12px;
+            padding: 14px;
+            font-size: 13.5px;
+            line-height: 1.65;
+        }
+
+        .prize-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .pill {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 12.5px;
+        }
+
+        .winners-box {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(250, 204, 21, 0.08);
+            border: 1px solid rgba(250, 204, 21, 0.35);
+            color: var(--gold);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .tx-item {
+            background: var(--bg-soft);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
             margin-bottom: 10px;
             display: flex;
             flex-wrap: wrap;
@@ -164,7 +221,7 @@
 
         .tx-meta {
             font-size: 13px;
-            line-height: 1.55;
+            line-height: 1.6;
         }
 
         .badge-pending {
@@ -189,40 +246,39 @@
         }
 
         .num-tag {
-            background: #0f172a;
+            background: var(--bg-soft);
             border: 1px solid var(--border);
             border-radius: 8px;
             padding: 5px 9px;
             font-size: 12px;
         }
 
-        /* Fallback Login Box if not redirected by backend */
         #inlineLoginBox {
-            max-width: 400px;
-            margin: 50px auto;
+            max-width: 420px;
+            margin: 56px auto;
             display: none;
         }
     </style>
 </head>
 <body>
 
-    <!-- Inline Login Fallback -->
+    <!-- Inline Admin Login -->
     <div class="card" id="inlineLoginBox">
         <h2>🔐 አድሚን መግቢያ (Admin Login)</h2>
         <form onsubmit="inlineAdminLogin(event)">
             <div class="form-group">
                 <label>የአድሚን ስልክ ቁጥር</label>
-                <input type="tel" id="admPhone" class="form-control" required>
+                <input type="tel" id="admPhone" class="form-control" placeholder="0911000000" required>
             </div>
             <div class="form-group">
                 <label>የይለፍ ቃል (Password)</label>
-                <input type="password" id="admPass" class="form-control" required>
+                <input type="password" id="admPass" class="form-control" placeholder="••••••••" required>
             </div>
             <button type="submit" class="btn btn-gold">ወደ ዳሽቦርድ ግባ</button>
         </form>
     </div>
 
-    <!-- Main Admin Panel -->
+    <!-- Main Admin Dashboard -->
     <div id="adminPanel" style="display:none;">
         <div class="top-bar">
             <h1>🛠 ልዩ እጣ — Admin Panel</h1>
@@ -239,18 +295,26 @@
             <div id="activeRoundBox">በመጫን ላይ...</div>
         </div>
 
-        <!-- 2. Create New Lottery Round -->
+        <!-- 2. Create New Lottery Round (1st, 2nd, 3rd Prizes) -->
         <div class="card">
             <h2>➕ አዲስ የእጣ ዙር ክፈት</h2>
             <form onsubmit="createRound(event)">
                 <div class="grid-2">
                     <div class="form-group">
                         <label>የዙሩ ርዕስ (Round Title)</label>
-                        <input type="text" id="roundTitle" class="form-control" placeholder="ለምሳሌ: ዙር 2 - ልዩ እጣ" required>
+                        <input type="text" id="roundTitle" class="form-control" placeholder="ለምሳሌ: ዙር 2 • ልዩ እጣ" required>
                     </div>
                     <div class="form-group">
-                        <label>የሽልማቱ ስም (Prize Name)</label>
-                        <input type="text" id="prizeName" class="form-control" placeholder="ለምሳሌ: 43 ኢንች ስማርት ቴሌቪዥን" required>
+                        <label>🥇 1ኛ እጣ (1st Prize)</label>
+                        <input type="text" id="prize1Name" class="form-control" value="43 inch television" required>
+                    </div>
+                    <div class="form-group">
+                        <label>🥈 2ኛ እጣ (2nd Prize)</label>
+                        <input type="text" id="prize2Name" class="form-control" value="20,000 ብር" required>
+                    </div>
+                    <div class="form-group">
+                        <label>🥉 3ኛ እጣ (3rd Prize)</label>
+                        <input type="text" id="prize3Name" class="form-control" value="5,000 ብር" required>
                     </div>
                     <div class="form-group">
                         <label>የአንድ ቁጥር ዋጋ (ብር)</label>
@@ -258,14 +322,14 @@
                     </div>
                     <div class="form-group">
                         <label>ጠቅላላ የቁጥር ብዛት</label>
-                        <input type="number" id="totalNumbers" class="form-control" value="1000" min="2" required>
+                        <input type="number" id="totalNumbers" class="form-control" value="1000" min="3" required>
                     </div>
                 </div>
                 <button type="submit" class="btn btn-gold">አዲስ እጣ አስጀምር</button>
             </form>
         </div>
 
-        <!-- 3. Pending Deposit Requests (Transaction Number) -->
+        <!-- 3. Pending Deposit Requests -->
         <div class="card">
             <h2>📥 የሚጠበቁ Deposit ጥያቄዎች (Transaction Number)</h2>
             <div id="depositsList">በመጫን ላይ...</div>
@@ -311,23 +375,53 @@
             document.getElementById('adminPanel').style.display = 'block';
             const data = await res.json();
 
-            // Active Round
+            // 1. Active Round
             const rBox = document.getElementById('activeRoundBox');
             if (data.round) {
                 const r = data.round;
+                const p1 = r.prize_name || '43 inch television';
+                const p2 = r.second_prize_name || '20,000 ብር';
+                const p3 = r.third_prize_name || '5,000 ብር';
+
+                let winnersHtml = '';
+                if (r.status === 'completed' && r.winning_number) {
+                    winnersHtml = `
+                        <div class="winners-box">
+                            <b>🎉 የዚህ ዙር አሸናፊዎች፦</b><br>
+                            🥇 <b>1ኛ እጣ (${p1}):</b> ቁጥር <b>#${r.winning_number}</b> — <b>${r.winner_name}</b> (${r.winner_phone})<br>
+                            ${r.second_winning_number ? `🥈 <b>2ኛ እጣ (${p2}):</b> ቁጥር <b>#${r.second_winning_number}</b> — <b>${r.second_winner_name}</b> (${r.second_winner_phone})<br>` : ''}
+                            ${r.third_winning_number ? `🥉 <b>3ኛ እጣ (${p3}):</b> ቁጥር <b>#${r.third_winning_number}</b> — <b>${r.third_winner_name}</b> (${r.third_winner_phone})` : ''}
+                        </div>
+                    `;
+                }
+
+                let takenHtml = '';
+                if (Array.isArray(data.taken_tickets) && data.taken_tickets.length > 0) {
+                    takenHtml = `
+                        <div class="taken-tags">
+                            ${data.taken_tickets.map(t => `<span class="num-tag">#${t.number} — ${t.user_name}</span>`).join('')}
+                        </div>
+                    `;
+                }
+
                 rBox.innerHTML = `
-                    <div class="tx-meta">
-                        <b>ርዕስ:</b> ${r.title} | <b>ሽልማት:</b> ${r.prize_name}<br>
-                        <b>ዋጋ:</b> ${r.ticket_price} ብር | <b>የተያዙ ቁጥሮች:</b> ${data.sold_count} / ${r.total_numbers} | <b>ሁኔታ:</b> <b>${r.status}</b><br>
-                        ${r.status === 'completed' ? `<div style="margin-top:6px; color:var(--gold);"><b>🏆 አሸናፊ ቁጥር: #${r.winning_number} — ${r.winner_name} (${r.winner_phone})</b></div>` : ''}
+                    <div class="round-summary">
+                        <div><b>ርዕስ:</b> ${r.title} | <b>ዋጋ:</b> ${r.ticket_price} ብር | <b>የተያዙ:</b> ${data.sold_count} / ${r.total_numbers} | <b>ሁኔታ:</b> <b>${r.status}</b></div>
+                        <div class="prize-pills">
+                            <span class="pill">🥇 1ኛ: <b>${p1}</b></span>
+                            <span class="pill">🥈 2ኛ: <b>${p2}</b></span>
+                            <span class="pill">🥉 3ኛ: <b>${p3}</b></span>
+                        </div>
+                        ${winnersHtml}
+                        ${takenHtml}
                     </div>
-                    ${r.status === 'active' && data.sold_count > 0 ? `<button class="btn btn-draw" onclick="forceDraw(${r.id})">🎲 አሁኑኑ አሸናፊ አውጣ (Draw Now)</button>` : ''}
+                    ${r.status === 'active' && data.sold_count > 0 ? `<button class="btn btn-draw" onclick="forceDraw(${r.id})">🎲 አሁኑኑ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊ አውጣ (Draw Now)</button>` : ''}
                 `;
             } else {
                 rBox.innerHTML = '<p class="empty-msg">ምንም ክፍት የእጣ ዙር የለም። ከታች አዲስ ይክፈቱ።</p>';
             }
 
-            // Deposits
+            // 2. Pending Deposits
             const dList = document.getElementById('depositsList');
             if (data.pending_deposits && data.pending_deposits.length > 0) {
                 dList.innerHTML = data.pending_deposits.map(tx => `
@@ -347,7 +441,7 @@
                 dList.innerHTML = '<p class="empty-msg">የሚጠበቅ Deposit የለም።</p>';
             }
 
-            // Withdraws
+            // 3. Pending Withdraws
             const wList = document.getElementById('withdrawsList');
             if (data.pending_withdraws && data.pending_withdraws.length > 0) {
                 wList.innerHTML = data.pending_withdraws.map(tx => `
@@ -375,7 +469,9 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     title: document.getElementById('roundTitle').value,
-                    prize_name: document.getElementById('prizeName').value,
+                    prize_name: document.getElementById('prize1Name').value,
+                    second_prize_name: document.getElementById('prize2Name').value,
+                    third_prize_name: document.getElementById('prize3Name').value,
                     ticket_price: parseFloat(document.getElementById('ticketPrice').value),
                     total_numbers: parseInt(document.getElementById('totalNumbers').value)
                 })
@@ -400,7 +496,7 @@
         }
 
         async function forceDraw(roundId) {
-            if (!confirm("የዚህን ዙር አሸናፊ አሁኑኑ ማውጣት ይፈልጋሉ?")) return;
+            if (!confirm("የዚህን ዙር 1ኛ፣ 2ኛ እና 3ኛ አሸናፊዎች አሁኑኑ ማውጣት ይፈልጋሉ?")) return;
             const res = await fetch('/api/admin/draw_winner', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
