@@ -100,6 +100,17 @@
             color: var(--accent-green);
         }
 
+        .tg-pill {
+            background: rgba(56, 189, 248, 0.16);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.38);
+            border-radius: 999px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-left: 6px;
+        }
+
         .btn-signout {
             display: none;
             background: rgba(239, 68, 68, 0.16);
@@ -865,11 +876,10 @@
                 <button type="button" class="close-btn" onclick="closeModal('rulesModal')">&times;</button>
             </div>
             <div style="font-size: 14px; line-height: 1.7; color: #e2e8f0;">
-                <p>1. በመጀመሪያ ትክክለኛ <b>ሙሉ ስም</b> እና <b>ስልክ ቁጥር</b> በመጠቀም ይመዝገቡ።</p>
+                <p>1. በቴሌግራም Mini App ሲገቡ መለያዎ በራስ-ሰር ይመዘገባል፤ ወይም በ <b>Register</b> ትክክለኛ <b>ሙሉ ስም</b> እና <b>ስልክ ቁጥር</b> ማዘመን ይችላሉ።</p>
                 <p>2. በ <b>Deposit</b> በኩል ወደ <b>Telebirr (0914657022)</b> ወይም <b>CBE (1000189918155)</b> ብር ገቢ አድርገው <b>Transaction Number</b> ያስገቡ።</p>
                 <p>3. ከ <b>1 እስከ 1,000</b> ካሉት ክፍት ቁጥሮች ውስጥ የሚፈልጉትን ቁጥር ይምረጡ (1 ቁጥር = 100 ብር)።</p>
                 <p>4. 1,000ውም ቁጥሮች ተቆርጠው ሲያልቁ ሲስተሙ በራሱ <b>1ኛ እጣ (43 inch television)</b>፣ <b>2ኛ እጣ (20,000 ብር)</b> እና <b>3ኛ እጣ (5,000 ብር)</b> አሸናፊዎችን ያወጣል።</p>
-                <p>5. የአሸናፊዎች ቁጥር፣ ሙሉ ስም እና ስልክ ቁጥር በቀጥታ ስክሪኑ ላይ ይታያል።</p>
             </div>
         </div>
     </div>
@@ -887,7 +897,7 @@
         </div>
     </div>
 
-    <!-- 7. Integrated Admin Panel Modal (Aligned with Admin Dashboard) -->
+    <!-- 7. Integrated Admin Panel Modal -->
     <div class="modal-overlay" id="adminModal">
         <div class="modal-box wide">
             <div class="modal-header">
@@ -976,7 +986,7 @@
     </div>
 
     <script>
-        const tg = window.Telegram ? window.Telegram.WebApp : null;
+        const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
         if (tg) {
             tg.ready();
             tg.expand();
@@ -987,9 +997,29 @@
         let takenNumbers = [];
         let myNumbers = [];
         let selectedNumberToBuy = null;
+        let hasTriedTgAutoAuth = false;
 
         function openModal(id) { document.getElementById(id).style.display = 'flex'; }
         function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function escapeText(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getTelegramUserData() {
+            const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+            if (!u || !u.id) return null;
+            return {
+                telegram_id: String(u.id),
+                first_name: u.first_name || '',
+                last_name: u.last_name || '',
+                username: u.username || ''
+            };
+        }
 
         function switchAuthTab(tab) {
             if (tab === 'register') {
@@ -1011,14 +1041,41 @@
             const signOutBtn = document.getElementById('signOutBtn');
 
             if (currentUser) {
-                greetingEl.innerText = `👤 ${currentUser.full_name || 'ተጠቃሚ'}`;
+                const tgBadge = currentUser.telegram_id ? '<span class="tg-pill">Telegram Auto</span>' : '';
+                greetingEl.innerHTML = `👤 <b>${escapeText(currentUser.full_name || 'ተጠቃሚ')}</b>${tgBadge}`;
                 balanceEl.innerText = `${Number(currentUser.balance || 0).toFixed(2)} ብር`;
                 signOutBtn.style.display = 'inline-block';
             } else {
-                greetingEl.innerText = '👤 እንግዳ (Guest)';
+                greetingEl.innerHTML = '👤 እንግዳ (Guest)';
                 balanceEl.innerText = '0.00 ብር';
                 signOutBtn.style.display = 'none';
             }
+        }
+
+        async function runTelegramAutoRegisterIfAvailable() {
+            const tgUser = getTelegramUserData();
+            if (!tgUser || hasTriedTgAutoAuth) return false;
+            hasTriedTgAutoAuth = true;
+
+            try {
+                const res = await fetch('/api/telegram_auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(tgUser)
+                });
+                const data = await res.json();
+                if (data.success && data.user) {
+                    currentUser = data.user;
+                    updateUserBar();
+                    if (data.created && data.message) {
+                        alert(data.message);
+                    }
+                    return true;
+                }
+            } catch (err) {
+                console.error('Telegram auto-register error:', err);
+            }
+            return false;
         }
 
         async function signOutUser() {
@@ -1036,14 +1093,28 @@
 
             currentUser = null;
             myNumbers = [];
+            hasTriedTgAutoAuth = true;
             updateUserBar();
-            await loadAppState();
+            await loadAppState(true);
         }
 
-        async function loadAppState() {
+        async function loadAppState(skipAutoAuth = false) {
             try {
-                const tgId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : '';
-                const res = await fetch(`/api/state?telegram_id=${tgId}`);
+                const tgUser = getTelegramUserData();
+                if (!skipAutoAuth && tgUser && !currentUser) {
+                    await runTelegramAutoRegisterIfAvailable();
+                }
+
+                const params = new URLSearchParams();
+                if (tgUser && !skipAutoAuth) {
+                    params.set('telegram_id', tgUser.telegram_id);
+                    if (tgUser.first_name) params.set('first_name', tgUser.first_name);
+                    if (tgUser.last_name) params.set('last_name', tgUser.last_name);
+                    if (tgUser.username) params.set('username', tgUser.username);
+                }
+
+                const queryStr = params.toString();
+                const res = await fetch(queryStr ? `/api/state?${queryStr}` : '/api/state');
                 const data = await res.json();
 
                 if (data.payment_accounts) {
@@ -1096,23 +1167,23 @@
 
                 let wHtml = `
                     <div class="winner-card gold-border">
-                        <b style="color:var(--gold);">🥇 1ኛ እጣ (${currentRound.prize_name})</b><br>
-                        🎟 አሸናፊ ቁጥር: <b>#${currentRound.winning_number}</b> | 👤 <b>${currentRound.winner_name}</b> | 📞 <b>${currentRound.winner_phone}</b>
+                        <b style="color:var(--gold);">🥇 1ኛ እጣ (${escapeText(currentRound.prize_name)})</b><br>
+                        🎟 አሸናፊ ቁጥር: <b>#${escapeText(currentRound.winning_number)}</b> | 👤 <b>${escapeText(currentRound.winner_name)}</b> | 📞 <b>${escapeText(currentRound.winner_phone)}</b>
                     </div>
                 `;
                 if (currentRound.second_winning_number) {
                     wHtml += `
                         <div class="winner-card">
-                            <b style="color:#4ade80;">🥈 2ኛ እጣ (${currentRound.second_prize_name})</b><br>
-                            🎟 አሸናፊ ቁጥር: <b>#${currentRound.second_winning_number}</b> | 👤 <b>${currentRound.second_winner_name}</b> | 📞 <b>${currentRound.second_winner_phone}</b>
+                            <b style="color:#4ade80;">🥈 2ኛ እጣ (${escapeText(currentRound.second_prize_name)})</b><br>
+                            🎟 አሸናፊ ቁጥር: <b>#${escapeText(currentRound.second_winning_number)}</b> | 👤 <b>${escapeText(currentRound.second_winner_name)}</b> | 📞 <b>${escapeText(currentRound.second_winner_phone)}</b>
                         </div>
                     `;
                 }
                 if (currentRound.third_winning_number) {
                     wHtml += `
                         <div class="winner-card">
-                            <b style="color:#38bdf8;">🥉 3ኛ እጣ (${currentRound.third_prize_name})</b><br>
-                            🎟 አሸናፊ ቁጥር: <b>#${currentRound.third_winning_number}</b> | 👤 <b>${currentRound.third_winner_name}</b> | 📞 <b>${currentRound.third_winner_phone}</b>
+                            <b style="color:#38bdf8;">🥉 3ኛ እጣ (${escapeText(currentRound.third_prize_name)})</b><br>
+                            🎟 አሸናፊ ቁጥር: <b>#${escapeText(currentRound.third_winning_number)}</b> | 👤 <b>${escapeText(currentRound.third_winner_name)}</b> | 📞 <b>${escapeText(currentRound.third_winner_phone)}</b>
                         </div>
                     `;
                 }
@@ -1187,7 +1258,7 @@
 
         async function submitRegister(e) {
             e.preventDefault();
-            const tgId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? String(tg.initDataUnsafe.user.id) : null;
+            const tgUser = getTelegramUserData();
             const res = await fetch('/api/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1195,7 +1266,7 @@
                     full_name: document.getElementById('regName').value,
                     phone: document.getElementById('regPhone').value,
                     password: document.getElementById('regPass').value,
-                    telegram_id: tgId
+                    telegram_id: tgUser ? tgUser.telegram_id : null
                 })
             });
             const data = await res.json();
@@ -1292,7 +1363,7 @@
             let html = '<h4 style="color:var(--gold); margin-bottom:8px;">የገዟቸው ቁጥሮች</h4>';
             if (data.tickets && data.tickets.length > 0) {
                 data.tickets.forEach(t => {
-                    html += `<div class="list-item">🎟 <b>ቁጥር #${t.number}</b> — ${t.round_title} <br><small style="color:var(--text-muted);">${t.date}</small></div>`;
+                    html += `<div class="list-item">🎟 <b>ቁጥር #${escapeText(t.number)}</b> — ${escapeText(t.round_title)} <br><small style="color:var(--text-muted);">${escapeText(t.date)}</small></div>`;
                 });
             } else {
                 html += '<p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">እስካሁን የገዙት ቁጥር የለም።</p>';
@@ -1302,8 +1373,8 @@
             if (data.transactions && data.transactions.length > 0) {
                 data.transactions.forEach(tx => {
                     const color = tx.status === 'approved' ? '#4ade80' : (tx.status === 'rejected' ? '#ef4444' : '#facc15');
-                    html += `<div class="list-item">💳 <b>${tx.type.toUpperCase()}</b> (${tx.method}) — <b>${tx.amount} ብር</b><br>
-                             Ref: ${tx.ref} | ሁኔታ: <b style="color:${color};">${tx.status}</b></div>`;
+                    html += `<div class="list-item">💳 <b>${escapeText(tx.type.toUpperCase())}</b> (${escapeText(tx.method)}) — <b>${escapeText(tx.amount)} ብር</b><br>
+                             Ref: ${escapeText(tx.ref)} | ሁኔታ: <b style="color:${color};">${escapeText(tx.status)}</b></div>`;
                 });
             } else {
                 html += '<p style="font-size:13px; color:var(--text-muted);">የክፍያ ታሪክ የለም።</p>';
@@ -1330,7 +1401,7 @@
             const data = await res.json();
 
             if (data.success && data.user && data.user.is_admin) {
-                await loadAppState();
+                await loadAppState(true);
                 await loadFrontAdminData();
             } else {
                 alert("የአድሚን መለያ አይደለም ወይም የተሳሳተ መረጃ ነው!");
@@ -1360,11 +1431,11 @@
             if (data.round) {
                 const r = data.round;
                 rBox.innerHTML = `
-                    <b>ርዕስ:</b> ${r.title}<br>
-                    🥇 <b>1ኛ:</b> ${r.prize_name} | 🥈 <b>2ኛ:</b> ${r.second_prize_name} | 🥉 <b>3ኛ:</b> ${r.third_prize_name}<br>
-                    <b>ዋጋ:</b> ${r.ticket_price} ብር | <b>የተያዙ:</b> ${data.sold_count} / ${r.total_numbers} | <b>ሁኔታ:</b> ${r.status}<br>
-                    ${r.status === 'completed' ? `<div style="color:var(--gold); margin-top:4px;"><b>1ኛ: #${r.winning_number} (${r.winner_name}) | 2ኛ: #${r.second_winning_number || '-'} | 3ኛ: #${r.third_winning_number || '-'}</b></div>` : ''}
-                    ${r.status === 'active' && data.sold_count > 0 ? `<button type="button" class="btn-sm btn-draw" onclick="frontDrawWinner(${r.id})">🎲 አሁኑኑ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊ አውጣ</button>` : ''}
+                    <b>ርዕስ:</b> ${escapeText(r.title)}<br>
+                    🥇 <b>1ኛ:</b> ${escapeText(r.prize_name)} | 🥈 <b>2ኛ:</b> ${escapeText(r.second_prize_name)} | 🥉 <b>3ኛ:</b> ${escapeText(r.third_prize_name)}<br>
+                    <b>ዋጋ:</b> ${escapeText(r.ticket_price)} ብር | <b>የተያዙ:</b> ${escapeText(data.sold_count)} / ${escapeText(r.total_numbers)} | <b>ሁኔታ:</b> ${escapeText(r.status)}<br>
+                    ${r.status === 'completed' ? `<div style="color:var(--gold); margin-top:4px;"><b>1ኛ: #${escapeText(r.winning_number)} (${escapeText(r.winner_name)}) | 2ኛ: #${escapeText(r.second_winning_number || '-')} | 3ኛ: #${escapeText(r.third_winning_number || '-')}</b></div>` : ''}
+                    ${r.status === 'active' && data.sold_count > 0 ? `<button type="button" class="btn-sm btn-draw" onclick="frontDrawWinner(${Number(r.id)})">🎲 አሁኑኑ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊ አውጣ</button>` : ''}
                 `;
             } else {
                 rBox.innerHTML = 'ክፍት የእጣ ዙር የለም።';
@@ -1374,11 +1445,11 @@
             if (data.pending_deposits && data.pending_deposits.length > 0) {
                 dList.innerHTML = data.pending_deposits.map(tx => `
                     <div class="tx-card">
-                        <b>#${tx.user_id} — ${tx.user_name}</b> (${tx.user_phone}) — <b style="color:#4ade80;">${tx.amount} ብር</b> (${tx.method})<br>
-                        Transaction ID: <b style="color:var(--gold);">${tx.tx_reference}</b>
+                        <b>#${escapeText(tx.user_id)} — ${escapeText(tx.user_name)}</b> (${escapeText(tx.user_phone)}) — <b style="color:#4ade80;">${escapeText(tx.amount)} ብር</b> (${escapeText(tx.method)})<br>
+                        Transaction ID: <b style="color:var(--gold);">${escapeText(tx.tx_reference)}</b>
                         <div class="tx-actions">
-                            <button type="button" class="btn-sm btn-approve" onclick="frontHandleTx(${tx.id}, 'approve')">✔ Approve</button>
-                            <button type="button" class="btn-sm btn-reject" onclick="frontHandleTx(${tx.id}, 'reject')">✖ Reject</button>
+                            <button type="button" class="btn-sm btn-approve" onclick="frontHandleTx(${Number(tx.id)}, 'approve')">✔ Approve</button>
+                            <button type="button" class="btn-sm btn-reject" onclick="frontHandleTx(${Number(tx.id)}, 'reject')">✖ Reject</button>
                         </div>
                     </div>
                 `).join('');
@@ -1390,11 +1461,11 @@
             if (data.pending_withdraws && data.pending_withdraws.length > 0) {
                 wList.innerHTML = data.pending_withdraws.map(tx => `
                     <div class="tx-card">
-                        <b>#${tx.user_id} — ${tx.user_name}</b> (${tx.user_phone}) — <b style="color:var(--gold);">${tx.amount} ብር</b> (${tx.method})<br>
-                        አካውንት: <b>${tx.tx_reference}</b>
+                        <b>#${escapeText(tx.user_id)} — ${escapeText(tx.user_name)}</b> (${escapeText(tx.user_phone)}) — <b style="color:var(--gold);">${escapeText(tx.amount)} ብር</b> (${escapeText(tx.method)})<br>
+                        አካውንት: <b>${escapeText(tx.tx_reference)}</b>
                         <div class="tx-actions">
-                            <button type="button" class="btn-sm btn-approve" onclick="frontHandleTx(${tx.id}, 'approve')">✔ Approve</button>
-                            <button type="button" class="btn-sm btn-reject" onclick="frontHandleTx(${tx.id}, 'reject')">✖ Reject</button>
+                            <button type="button" class="btn-sm btn-approve" onclick="frontHandleTx(${Number(tx.id)}, 'approve')">✔ Approve</button>
+                            <button type="button" class="btn-sm btn-reject" onclick="frontHandleTx(${Number(tx.id)}, 'reject')">✖ Reject</button>
                         </div>
                     </div>
                 `).join('');
@@ -1456,7 +1527,7 @@
         }
 
         loadAppState();
-        setInterval(loadAppState, 10000);
+        setInterval(() => loadAppState(false), 10000);
     </script>
 </body>
 </html>
