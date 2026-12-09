@@ -1,6 +1,7 @@
 import json
 import os
 import random
+import re
 import urllib.request
 import uuid
 from flask import Flask, render_template, request, jsonify, session
@@ -34,13 +35,14 @@ app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
     'pool_recycle': 300,
 }
 
-# Payment Accounts (Telebirr & CBE)
+# Merchant Payment Accounts (Telebirr & CBE)
 PAYMENT_ACCOUNTS = {
-    'telebirr': os.environ.get('TELEBIRR_ACCOUNT', '0914657022'),
-    'cbe': os.environ.get('CBE_ACCOUNT', '1000189918155')
+    'telebirr': os.environ.get('TELEBIRR_MERCHANT', '609446'),
+    'cbe': os.environ.get('CBE_MERCHANT', '901389')
 }
 
 TELEGRAM_BOT_TOKEN = (os.environ.get('TELEGRAM_BOT_TOKEN') or '').strip()
+SMS_FORWARDER_SECRET = (os.environ.get('SMS_FORWARDER_SECRET') or '').strip()
 
 db.init_app(app)
 
@@ -71,6 +73,18 @@ class PasswordResetRequest(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     identifier = db.Column(db.String(120), nullable=False)
     status = db.Column(db.String(30), default='pending')
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+
+class SmsPaymentLog(db.Model):
+    __tablename__ = 'sms_payment_logs'
+    id = db.Column(db.Integer, primary_key=True)
+    sender = db.Column(db.String(120), nullable=True)
+    provider = db.Column(db.String(40), nullable=True)
+    tx_reference = db.Column(db.String(120), unique=True, nullable=True)
+    amount = db.Column(db.Float, nullable=True)
+    raw_message = db.Column(db.Text, nullable=False)
+    matched = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, server_default=db.func.now())
 
 
@@ -225,6 +239,76 @@ def get_or_create_telegram_user(tg_id, first_name='', last_name='', username='')
         return existing, False
 
 
+def parse_sms_payment_details(message_text, sender=''):
+    text_body = (message_text or '').strip()
+    sender_lower = (sender or '').lower()
+    body_lower = text_body.lower()
+
+    provider = 'Unknown'
+    if 'telebirr' in body_lower or 'telebirr' in sender_lower or PAYMENT_ACCOUNTS['telebirr'] in text_body:
+        provider = 'Telebirr'
+    elif 'cbe' in body_lower or 'commercial bank' in body_lower or 'cbe' in sender_lower or PAYMENT_ACCOUNTS['cbe'] in text_body:
+        provider = 'CBE'
+
+    tx_ref = None
+    ref_patterns = [
+        r'(?:transaction\s*(?:id|no|number|#)?|tx\s*(?:id|ref)?|ref(?:erence)?\s*(?:no|number|id)?|receipt\s*(?:no|number)?)\s*[:#\-]?\s*([A-Za-z0-9]{6,25})',
+        r'\b(FT[A-Za-z0-9]{8,20})\b',
+        r'\b(CE[A-Za-z0-9]{8,20})\b',
+    ]
+    for pat in ref_patterns:
+        m = re.search(pat, text_body, flags=re.IGNORECASE)
+        if m:
+            candidate = m.group(1).strip().upper()
+            if candidate not in {'ETB', 'BIRR', 'MERCHANT', 'ACCOUNT', 'RECEIVED', 'CREDITED', 'DEBITED'}:
+                tx_ref = candidate
+                break
+
+    amount_val = None
+    amt_patterns = [
+        r'(?:etb|birr|ብር)\s*[:\-]?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)',
+        r'([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s*(?:etb|birr|ብር)',
+    ]
+    for pat in amt_patterns:
+        m = re.search(pat, text_body, flags=re.IGNORECASE)
+        if m:
+            try:
+                amount_val = float(m.group(1).replace(',', ''))
+                break
+            except ValueError:
+                pass
+
+    return provider, tx_ref, amount_val
+
+
+def try_auto_approve_deposit(tx_reference, amount=None):
+    clean_ref = (tx_reference or '').strip()
+    if not clean_ref:
+        return False
+
+    pending_tx = Transaction.query.filter(
+        Transaction.tx_type == 'deposit',
+        Transaction.status == 'pending',
+        db.func.lower(Transaction.tx_reference) == clean_ref.lower()
+    ).first()
+
+    if not pending_tx:
+        return False
+
+    if amount is not None and float(amount) > 0:
+        if abs(float(pending_tx.amount) - float(amount)) > 0.01:
+            return False
+
+    user = db.session.get(User, pending_tx.user_id)
+    if not user:
+        return False
+
+    pending_tx.status = 'approved'
+    user.balance = float(user.balance or 0) + float(pending_tx.amount)
+    db.session.commit()
+    return True
+
+
 def send_telegram_message(chat_id, text_body):
     if not TELEGRAM_BOT_TOKEN or not chat_id:
         return False
@@ -311,6 +395,102 @@ def admin_page():
 @app.route('/admin/login')
 def admin_login_page():
     return render_template('admin_login.html')
+
+
+# ==================== SMS FORWARDER APK WEBHOOK ====================
+
+@app.route('/api/sms_forward', methods=['POST'])
+@app.route('/api/webhook/sms', methods=['POST'])
+def api_sms_forward():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        payload = request.form.to_dict() if request.form else {}
+
+    if SMS_FORWARDER_SECRET:
+        provided_secret = (
+            request.headers.get('X-SMS-Secret')
+            or request.headers.get('Authorization', '').replace('Bearer ', '').strip()
+            or str(payload.get('secret') or '').strip()
+        )
+        if provided_secret != SMS_FORWARDER_SECRET:
+            return jsonify({'success': False, 'message': 'Invalid SMS secret'}), 401
+
+    sender = str(
+        payload.get('sender')
+        or payload.get('from')
+        or payload.get('address')
+        or ''
+    ).strip()
+
+    raw_message = str(
+        payload.get('message')
+        or payload.get('body')
+        or payload.get('text')
+        or payload.get('sms')
+        or ''
+    ).strip()
+
+    if not raw_message:
+        return jsonify({'success': False, 'message': 'SMS message body is required'}), 400
+
+    provider, parsed_ref, parsed_amount = parse_sms_payment_details(raw_message, sender)
+
+    explicit_ref = str(
+        payload.get('tx_reference')
+        or payload.get('transaction_id')
+        or payload.get('reference')
+        or ''
+    ).strip().upper()
+
+    tx_ref = explicit_ref or parsed_ref
+
+    amount_val = parsed_amount
+    if payload.get('amount') is not None and str(payload.get('amount')).strip() != '':
+        try:
+            amount_val = float(str(payload.get('amount')).replace(',', '').strip())
+        except ValueError:
+            pass
+
+    existing_log = None
+    if tx_ref:
+        existing_log = SmsPaymentLog.query.filter(
+            db.func.lower(SmsPaymentLog.tx_reference) == tx_ref.lower()
+        ).first()
+
+    if existing_log:
+        matched_now = False
+        if not existing_log.matched:
+            matched_now = try_auto_approve_deposit(existing_log.tx_reference, existing_log.amount)
+            if matched_now:
+                existing_log.matched = True
+                db.session.commit()
+        return jsonify({
+            'success': True,
+            'duplicate': True,
+            'matched': existing_log.matched or matched_now,
+            'tx_reference': existing_log.tx_reference
+        })
+
+    matched = try_auto_approve_deposit(tx_ref, amount_val)
+
+    log_entry = SmsPaymentLog(
+        sender=sender[:120] if sender else None,
+        provider=provider,
+        tx_reference=tx_ref,
+        amount=amount_val,
+        raw_message=raw_message,
+        matched=matched
+    )
+    db.session.add(log_entry)
+    db.session.commit()
+
+    return jsonify({
+        'success': True,
+        'matched': matched,
+        'provider': provider,
+        'tx_reference': tx_ref,
+        'amount': amount_val
+    })
 
 
 # ==================== TELEGRAM AUTO-REGISTER & STATE APIs ====================
@@ -425,7 +605,6 @@ def api_register():
 
     clean_tg_id = str(telegram_id).strip() if telegram_id else None
 
-    # If user was already auto-registered via Telegram Mini App, upgrade/link their profile
     current_user = get_current_user()
     if current_user and current_user.telegram_id and str(current_user.phone).startswith('tg_'):
         phone_owner = User.query.filter_by(phone=phone).first()
@@ -556,7 +735,7 @@ def api_deposit():
 
     data = request.get_json() or {}
     method = (data.get('method') or '').strip()
-    tx_reference = (data.get('tx_reference') or '').strip()
+    tx_reference = (data.get('tx_reference') or '').strip().upper()
     try:
         amount = float(data.get('amount'))
     except (TypeError, ValueError):
@@ -565,8 +744,22 @@ def api_deposit():
     if amount <= 0 or not tx_reference:
         return jsonify({'success': False, 'message': 'የብር መጠን እና Transaction Number ማስገባት ግድ ነው።'}), 400
 
-    if Transaction.query.filter_by(tx_reference=tx_reference, tx_type='deposit').first():
+    if Transaction.query.filter(
+        Transaction.tx_type == 'deposit',
+        db.func.lower(Transaction.tx_reference) == tx_reference.lower()
+    ).first():
         return jsonify({'success': False, 'message': 'ይህ Transaction Number ቀድሞ ገብቷል።'}), 400
+
+    # Check if SMS forwarder already received this transaction reference
+    sms_log = SmsPaymentLog.query.filter(
+        db.func.lower(SmsPaymentLog.tx_reference) == tx_reference.lower()
+    ).first()
+
+    sms_matches = False
+    if sms_log and not sms_log.matched:
+        if sms_log.amount is None or abs(float(sms_log.amount) - amount) <= 0.01:
+            sms_matches = True
+            sms_log.matched = True
 
     tx = Transaction(
         user_id=user.id,
@@ -574,14 +767,24 @@ def api_deposit():
         method=method or 'Telebirr',
         amount=amount,
         tx_reference=tx_reference,
-        status='pending'
+        status='approved' if sms_matches else 'pending'
     )
     db.session.add(tx)
-    db.session.commit()
 
+    if sms_matches:
+        user.balance = float(user.balance or 0) + amount
+        db.session.commit()
+        return jsonify({
+            'success': True,
+            'auto_approved': True,
+            'message': f'እንኳን ደስ አለዎት! Transaction Number ({tx_reference}) በSMS ተረጋግጦ {amount:.2f} ብር ወደ ሂሳብዎ ገብቷል።'
+        })
+
+    db.session.commit()
     return jsonify({
         'success': True,
-        'message': 'የDeposit ጥያቄዎ ተልኳል። አድሚኑ Transaction Number ሲያረጋግጥ ወደ ሂሳብዎ ይገባል።'
+        'auto_approved': False,
+        'message': 'የDeposit ጥያቄዎ ተልኳል። የSMS ማረጋገጫ ሲደርስ በራስ-ሰር ወይም በአድሚን ይጸድቃል።'
     })
 
 
@@ -681,6 +884,9 @@ def admin_dashboard():
 
     def serialize_tx(tx):
         u = db.session.get(User, tx.user_id)
+        sms_match = SmsPaymentLog.query.filter(
+            db.func.lower(SmsPaymentLog.tx_reference) == str(tx.tx_reference or '').lower()
+        ).first()
         return {
             'id': tx.id,
             'user_id': tx.user_id,
@@ -689,7 +895,8 @@ def admin_dashboard():
             'method': tx.method,
             'amount': tx.amount,
             'tx_reference': tx.tx_reference,
-            'status': tx.status
+            'status': tx.status,
+            'sms_found': bool(sms_match)
         }
 
     pending_deposits = [
@@ -772,7 +979,20 @@ def admin_dashboard():
         } for r in PasswordResetRequest.query.filter_by(status='pending').order_by(PasswordResetRequest.id.desc()).all()
     ]
 
+    sms_logs_list = [
+        {
+            'id': s.id,
+            'provider': s.provider or 'SMS',
+            'tx_reference': s.tx_reference or '-',
+            'amount': s.amount,
+            'matched': bool(s.matched),
+            'raw_message': s.raw_message,
+            'created_at': s.created_at.strftime('%Y-%m-%d %H:%M') if s.created_at else ''
+        } for s in SmsPaymentLog.query.order_by(SmsPaymentLog.id.desc()).limit(20).all()
+    ]
+
     return jsonify({
+        'payment_accounts': PAYMENT_ACCOUNTS,
         'round': {
             'id': current_round.id,
             'title': current_round.title,
@@ -802,6 +1022,7 @@ def admin_dashboard():
         'broadcasts': broadcasts_list,
         'support_tickets': support_list,
         'password_resets': resets_list,
+        'sms_logs': sms_logs_list,
         'telegram_bot_configured': bool(TELEGRAM_BOT_TOKEN)
     })
 
