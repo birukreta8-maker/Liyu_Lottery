@@ -77,6 +77,7 @@
 
         .user-bar {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
             background: var(--bg-card);
@@ -88,8 +89,36 @@
             gap: 8px;
         }
 
+        .user-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
         .user-bar span b {
             color: var(--accent-green);
+        }
+
+        .btn-signout {
+            display: none;
+            background: rgba(239, 68, 68, 0.16);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.1s ease;
+        }
+
+        .btn-signout:hover {
+            background: rgba(239, 68, 68, 0.28);
+        }
+
+        .btn-signout:active {
+            transform: scale(0.97);
         }
 
         .menu-grid {
@@ -561,7 +590,10 @@
     <!-- Logged-in User Status -->
     <div class="user-bar" id="userBar">
         <span id="userGreeting">👤 እንግዳ (Guest)</span>
-        <span>ቀሪ ሂሳብ: <b id="headerBalance">0.00 ብር</b></span>
+        <div class="user-bar-right">
+            <span>ቀሪ ሂሳብ: <b id="headerBalance">0.00 ብር</b></span>
+            <button type="button" class="btn-signout" id="signOutBtn" onclick="signOutUser()">🚪 Sign Out</button>
+        </div>
     </div>
 
     <!-- Main Menu Cards -->
@@ -685,11 +717,11 @@
         <div class="modal-box">
             <div class="modal-header">
                 <h3>መመዝገቢያ / መግቢያ</h3>
-                <button class="close-btn" onclick="closeModal('authModal')">&times;</button>
+                <button type="button" class="close-btn" onclick="closeModal('authModal')">&times;</button>
             </div>
             <div class="tabs">
-                <button class="tab-btn active" id="tabRegBtn" onclick="switchAuthTab('register')">አዲስ ምዝገባ (Register)</button>
-                <button class="tab-btn" id="tabLogBtn" onclick="switchAuthTab('login')">መግቢያ (Login)</button>
+                <button type="button" class="tab-btn active" id="tabRegBtn" onclick="switchAuthTab('register')">አዲስ ምዝገባ (Register)</button>
+                <button type="button" class="tab-btn" id="tabLogBtn" onclick="switchAuthTab('login')">መግቢያ (Login)</button>
             </div>
 
             <form id="registerForm" onsubmit="submitRegister(event)">
@@ -727,7 +759,7 @@
         <div class="modal-box">
             <div class="modal-header">
                 <h3>ብር ማስገቢያ (Deposit)</h3>
-                <button class="close-btn" onclick="closeModal('depositModal')">&times;</button>
+                <button type="button" class="close-btn" onclick="closeModal('depositModal')">&times;</button>
             </div>
             <div class="account-info-box">
                 <b style="color: var(--gold);">መጀመሪያ ከታች ባሉት አካውንቶች ብር ያስገቡ፦</b><br>
@@ -761,7 +793,7 @@
         <div class="modal-box">
             <div class="modal-header">
                 <h3>ገንዘብ ማውጫ (Withdraw)</h3>
-                <button class="close-btn" onclick="closeModal('withdrawModal')">&times;</button>
+                <button type="button" class="close-btn" onclick="closeModal('withdrawModal')">&times;</button>
             </div>
             <form onsubmit="submitWithdraw(event)">
                 <div class="form-group">
@@ -789,7 +821,7 @@
         <div class="modal-box">
             <div class="modal-header">
                 <h3>የጨዋታ እና ክፍያ ታሪክ (History)</h3>
-                <button class="close-btn" onclick="closeModal('historyModal')">&times;</button>
+                <button type="button" class="close-btn" onclick="closeModal('historyModal')">&times;</button>
             </div>
             <div id="historyContent">በመጫን ላይ...</div>
         </div>
@@ -800,7 +832,7 @@
         <div class="modal-box">
             <div class="modal-header">
                 <h3>የጨዋታ መመሪያዎች (Rules)</h3>
-                <button class="close-btn" onclick="closeModal('rulesModal')">&times;</button>
+                <button type="button" class="close-btn" onclick="closeModal('rulesModal')">&times;</button>
             </div>
             <div style="font-size: 14px; line-height: 1.7; color: #e2e8f0;">
                 <p>1. በመጀመሪያ ትክክለኛ <b>ሙሉ ስም</b> እና <b>ስልክ ቁጥር</b> በመጠቀም ይመዝገቡ።</p>
@@ -817,11 +849,11 @@
         <div class="modal-box" style="text-align: center;">
             <div class="modal-header">
                 <h3>ቁጥር መግዣ</h3>
-                <button class="close-btn" onclick="closeModal('buyModal')">&times;</button>
+                <button type="button" class="close-btn" onclick="closeModal('buyModal')">&times;</button>
             </div>
             <p style="font-size: 15px; margin-bottom: 10px;">ቁጥር <b id="selectedNumText" style="color: var(--gold); font-size: 22px;">#0</b> መያዝ ይፈልጋሉ?</p>
             <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">ከቀሪ ሂሳብዎ ላይ <b id="confirmPriceText">100</b> ብር ይቀነሳል።</p>
-            <button class="btn-primary" onclick="confirmBuyTicket()">አዎ፣ ቁጥሩን ያዝ</button>
+            <button type="button" class="btn-primary" onclick="confirmBuyTicket()">አዎ፣ ቁጥሩን ያዝ</button>
         </div>
     </div>
 
@@ -830,7 +862,7 @@
         <div class="modal-box wide">
             <div class="modal-header">
                 <h3 style="color: var(--gold);">🛠 Admin Panel • ልዩ እጣ</h3>
-                <button class="close-btn" onclick="closeModal('adminModal')">&times;</button>
+                <button type="button" class="close-btn" onclick="closeModal('adminModal')">&times;</button>
             </div>
 
             <div id="frontAdminLoginBox">
@@ -932,6 +964,41 @@
             }
         }
 
+        function updateUserBar() {
+            const greetingEl = document.getElementById('userGreeting');
+            const balanceEl = document.getElementById('headerBalance');
+            const signOutBtn = document.getElementById('signOutBtn');
+
+            if (currentUser) {
+                greetingEl.innerText = `👤 ${currentUser.full_name || 'ተጠቃሚ'}`;
+                balanceEl.innerText = `${Number(currentUser.balance || 0).toFixed(2)} ብር`;
+                signOutBtn.style.display = 'inline-block';
+            } else {
+                greetingEl.innerText = '👤 እንግዳ (Guest)';
+                balanceEl.innerText = '0.00 ብር';
+                signOutBtn.style.display = 'none';
+            }
+        }
+
+        async function signOutUser() {
+            if (!confirm('ከመለያዎ መውጣት (Sign Out) ይፈልጋሉ?')) return;
+            try {
+                const res = await fetch('/api/logout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await res.json();
+                alert(data.message || 'በተሳካ ሁኔታ ወጥተዋል።');
+            } catch (err) {
+                console.error('Logout error:', err);
+            }
+
+            currentUser = null;
+            myNumbers = [];
+            updateUserBar();
+            await loadAppState();
+        }
+
         async function loadAppState() {
             try {
                 const tgId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : '';
@@ -943,22 +1010,20 @@
                     document.getElementById('adminCbe').innerText = data.payment_accounts.cbe;
                 }
 
-                if (data.user) {
-                    currentUser = data.user;
-                    document.getElementById('userGreeting').innerText = `👤 ${currentUser.full_name}`;
-                    document.getElementById('headerBalance').innerText = `${Number(currentUser.balance).toFixed(2)} ብር`;
-                }
+                currentUser = data.user || null;
+                updateUserBar();
 
                 if (data.round) {
                     currentRound = data.round;
                     takenNumbers = data.taken_numbers || [];
-                    myNumbers = data.my_numbers || [];
+                    myNumbers = currentUser ? (data.my_numbers || []) : [];
                     updateRoundUI();
-                    renderNumbersGrid();
+                    renderNumbersGrid(document.getElementById('numberSearch').value.trim());
                 }
             } catch (err) {
                 console.error("Failed to load state:", err);
-                renderNumbersGrid();
+                updateUserBar();
+                renderNumbersGrid(document.getElementById('numberSearch').value.trim());
             }
         }
 
@@ -1030,7 +1095,7 @@
                 btn.className = 'num-btn';
                 btn.innerText = i;
 
-                if (myNumbers.includes(i)) {
+                if (currentUser && myNumbers.includes(i)) {
                     btn.classList.add('taken', 'mine');
                 } else if (takenNumbers.includes(i)) {
                     btn.classList.add('taken');
@@ -1096,6 +1161,7 @@
             alert(data.message);
             if (data.success) {
                 closeModal('authModal');
+                e.target.reset();
                 loadAppState();
             }
         }
@@ -1114,6 +1180,7 @@
             alert(data.message);
             if (data.success) {
                 closeModal('authModal');
+                e.target.reset();
                 loadAppState();
             }
         }
@@ -1251,7 +1318,7 @@
                     🥇 <b>1ኛ:</b> ${r.prize_name} | 🥈 <b>2ኛ:</b> ${r.second_prize_name} | 🥉 <b>3ኛ:</b> ${r.third_prize_name}<br>
                     <b>ዋጋ:</b> ${r.ticket_price} ብር | <b>የተያዙ:</b> ${data.sold_count} / ${r.total_numbers} | <b>ሁኔታ:</b> ${r.status}<br>
                     ${r.status === 'completed' ? `<div style="color:var(--gold); margin-top:4px;"><b>1ኛ: #${r.winning_number} (${r.winner_name}) | 2ኛ: #${r.second_winning_number || '-'} | 3ኛ: #${r.third_winning_number || '-'}</b></div>` : ''}
-                    ${r.status === 'active' && data.sold_count > 0 ? `<button class="btn-sm btn-draw" onclick="frontDrawWinner(${r.id})">🎲 አሁኑኑ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊ አውጣ</button>` : ''}
+                    ${r.status === 'active' && data.sold_count > 0 ? `<button type="button" class="btn-sm btn-draw" onclick="frontDrawWinner(${r.id})">🎲 አሁኑኑ 1ኛ፣ 2ኛ እና 3ኛ አሸናፊ አውጣ</button>` : ''}
                 `;
             } else {
                 rBox.innerHTML = 'ክፍት የእጣ ዙር የለም።';
@@ -1264,8 +1331,8 @@
                         <b>${tx.user_name}</b> (${tx.user_phone}) — <b style="color:#4ade80;">${tx.amount} ብር</b> (${tx.method})<br>
                         Transaction ID: <b style="color:var(--gold);">${tx.tx_reference}</b>
                         <div class="tx-actions">
-                            <button class="btn-sm btn-approve" onclick="frontHandleTx(${tx.id}, 'approve')">✔ Approve</button>
-                            <button class="btn-sm btn-reject" onclick="frontHandleTx(${tx.id}, 'reject')">✖ Reject</button>
+                            <button type="button" class="btn-sm btn-approve" onclick="frontHandleTx(${tx.id}, 'approve')">✔ Approve</button>
+                            <button type="button" class="btn-sm btn-reject" onclick="frontHandleTx(${tx.id}, 'reject')">✖ Reject</button>
                         </div>
                     </div>
                 `).join('');
@@ -1280,8 +1347,8 @@
                         <b>${tx.user_name}</b> (${tx.user_phone}) — <b style="color:var(--gold);">${tx.amount} ብር</b> (${tx.method})<br>
                         አካውንት: <b>${tx.tx_reference}</b>
                         <div class="tx-actions">
-                            <button class="btn-sm btn-approve" onclick="frontHandleTx(${tx.id}, 'approve')">✔ Approve</button>
-                            <button class="btn-sm btn-reject" onclick="frontHandleTx(${tx.id}, 'reject')">✖ Reject</button>
+                            <button type="button" class="btn-sm btn-approve" onclick="frontHandleTx(${tx.id}, 'approve')">✔ Approve</button>
+                            <button type="button" class="btn-sm btn-reject" onclick="frontHandleTx(${tx.id}, 'reject')">✖ Reject</button>
                         </div>
                     </div>
                 `).join('');
