@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login • ልዩ እጣ</title>
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --border: #334155;
+            --gold: #facc15;
+            --gold-dark: #eab308;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --blue: #38bdf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background: var(--bg-main);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .login-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            width: 100%;
+            max-width: 400px;
+            padding: 24px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .brand-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .brand-badge {
+            width: 54px;
+            height: 54px;
+            margin: 0 auto 10px;
+            border-radius: 14px;
+            background: rgba(250, 204, 21, 0.15);
+            border: 1px solid rgba(250, 204, 21, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+        }
+
+        .brand-header h1 {
+            color: var(--gold);
+            font-size: 21px;
+            margin-bottom: 4px;
+        }
+
+        .brand-header p {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+
+        .btn-gold {
+            width: 100%;
+            background: var(--gold);
+            color: #0f172a;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        .btn-gold:hover {
+            background: var(--gold-dark);
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 16px;
+            color: var(--blue);
+            text-decoration: none;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="brand-header">
+            <div class="brand-badge">🔐</div>
+            <h1>ልዩ እጣ • Admin Login</h1>
+            <p>ወደ አድሚን ዳሽቦርድ ለመግባት መረጃ ያስገቡ</p>
+        </div>
+
+        <form onsubmit="handleAdminLogin(event)">
+            <div class="form-group">
+                <label>የአድሚን ስልክ ቁጥር</label>
+                <input type="tel" id="admPhone" class="form-control" placeholder="09..." required>
+            </div>
+
+            <div class="form-group">
+                <label>የይለፍ ቃል (Password)</label>
+                <input type="password" id="admPass" class="form-control" placeholder="••••••••" required>
+            </div>
+
+            <button type="submit" class="btn-gold">ወደ ዳሽቦርድ ግባ</button>
+        </form>
+
+        <a href="/" class="back-link">← ወደ ዋናው የእጣ ገጽ ተመለስ</a>
+    </div>
+
+    <script>
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const phone = document.getElementById('admPhone').value.trim();
+            const password = document.getElementById('admPass').value;
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, password })
+                });
+                const data = await res.json();
+
+                if (data.success && data.user && data.user.is_admin) {
+                    window.location.href = '/admin';
+                } else {
+                    alert("የአድሚን መለያ አይደለም ወይም ስልክ/ፓስወርድ የተሳሳተ ነው!");
+                }
+            } catch (err) {
+                alert("ከሰርቨር ጋር መገናኘት አልተቻለም። ደግመው ይሞክሩ።");
+            }
+        }
+    </script>
+</body>
+</html>
