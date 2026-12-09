@@ -28,14 +28,33 @@ class LotteryRound(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(150), nullable=False)
-    prize_name = db.Column(db.String(150), nullable=False)
+    # 1st, 2nd, 3rd Prizes
+    prize_name = db.Column(db.String(150), nullable=False)        # 1st Prize (e.g., 43 inch television)
+    second_prize_name = db.Column(db.String(150), nullable=True)  # 2nd Prize (e.g., 20,000 ብር)
+    second_prize_cash = db.Column(db.Float, default=20000.0)
+    third_prize_name = db.Column(db.String(150), nullable=True)   # 3rd Prize (e.g., 5,000 ብር)
+    third_prize_cash = db.Column(db.Float, default=5000.0)
+
     prize_image = db.Column(db.String(300), nullable=True)
     ticket_price = db.Column(db.Float, default=100.0, nullable=False)
     total_numbers = db.Column(db.Integer, default=1000, nullable=False)
     status = db.Column(db.String(20), default='active', nullable=False)  # 'active' or 'completed'
+
+    # 1st Winner
     winning_number = db.Column(db.Integer, nullable=True)
     winner_name = db.Column(db.String(120), nullable=True)
     winner_phone = db.Column(db.String(30), nullable=True)
+
+    # 2nd Winner
+    second_winning_number = db.Column(db.Integer, nullable=True)
+    second_winner_name = db.Column(db.String(120), nullable=True)
+    second_winner_phone = db.Column(db.String(30), nullable=True)
+
+    # 3rd Winner
+    third_winning_number = db.Column(db.Integer, nullable=True)
+    third_winner_name = db.Column(db.String(120), nullable=True)
+    third_winner_phone = db.Column(db.String(30), nullable=True)
+
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     tickets = db.relationship('Ticket', backref='lottery_round', lazy=True, cascade='all, delete-orphan')
@@ -69,8 +88,8 @@ class Transaction(db.Model):
     tx_type = db.Column(db.String(20), nullable=False)       # 'deposit' or 'withdraw'
     method = db.Column(db.String(50), nullable=False)        # 'Telebirr' or 'CBE'
     amount = db.Column(db.Float, nullable=False)
-    tx_reference = db.Column(db.String(120), nullable=True)  # Transaction ID or payout account
-    status = db.Column(db.String(20), default='pending', nullable=False)  # 'pending', 'approved', 'rejected'
+    tx_reference = db.Column(db.String(120), nullable=True)
+    status = db.Column(db.String(20), default='pending', nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     def __repr__(self):
