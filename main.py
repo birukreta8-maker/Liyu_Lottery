@@ -2,6 +2,7 @@ import json
 import os
 import random
 import urllib.request
+import uuid
 from flask import Flask, render_template, request, jsonify, session
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -160,6 +161,70 @@ def get_current_user():
     return db.session.get(User, user_id)
 
 
+def serialize_user(user):
+    if not user:
+        return None
+    return {
+        'id': user.id,
+        'full_name': user.full_name,
+        'phone': user.phone,
+        'telegram_id': user.telegram_id,
+        'balance': round(float(user.balance or 0), 2),
+        'is_admin': bool(user.is_admin),
+        'is_active': is_user_active(user)
+    }
+
+
+def build_tg_display_name(first_name='', last_name='', username='', tg_id=''):
+    parts = [p.strip() for p in [first_name or '', last_name or ''] if p and p.strip()]
+    if parts:
+        return ' '.join(parts)[:120]
+    if username and username.strip():
+        return f"@{username.strip().lstrip('@')}"[:120]
+    return f"Telegram User {tg_id}"[:120]
+
+
+def get_or_create_telegram_user(tg_id, first_name='', last_name='', username=''):
+    clean_tg_id = str(tg_id or '').strip()
+    if not clean_tg_id or not clean_tg_id.lstrip('-').isdigit():
+        return None, False
+
+    existing = User.query.filter_by(telegram_id=clean_tg_id).first()
+    if existing:
+        updated_name = build_tg_display_name(first_name, last_name, username, clean_tg_id)
+        if existing.full_name.startswith('Telegram User ') and not updated_name.startswith('Telegram User '):
+            existing.full_name = updated_name
+            db.session.commit()
+        return existing, False
+
+    placeholder_phone = f"tg_{clean_tg_id}"
+    if User.query.filter_by(phone=placeholder_phone).first():
+        placeholder_phone = f"tg_{clean_tg_id}_{uuid.uuid4().hex[:6]}"
+
+    full_name = build_tg_display_name(first_name, last_name, username, clean_tg_id)
+    random_secret = uuid.uuid4().hex
+
+    new_user = User(
+        full_name=full_name,
+        phone=placeholder_phone,
+        password_hash=generate_password_hash(random_secret),
+        telegram_id=clean_tg_id,
+        balance=0.0,
+        is_admin=False
+    )
+    if hasattr(new_user, 'is_active'):
+        new_user.is_active = True
+
+    try:
+        db.session.add(new_user)
+        db.session.commit()
+        return new_user, True
+    except IntegrityError:
+        db.session.rollback()
+        existing = User.query.filter_by(telegram_id=clean_tg_id).first()
+        return existing, False
+
+
 def send_telegram_message(chat_id, text_body):
     if not TELEGRAM_BOT_TOKEN or not chat_id:
         return False
@@ -248,18 +313,52 @@ def admin_login_page():
     return render_template('admin_login.html')
 
 
-# ==================== USER & ROUND APIs ====================
+# ==================== TELEGRAM AUTO-REGISTER & STATE APIs ====================
+
+@app.route('/api/telegram_auth', methods=['POST'])
+def api_telegram_auth():
+    data = request.get_json() or {}
+    tg_id = data.get('telegram_id')
+    first_name = data.get('first_name') or ''
+    last_name = data.get('last_name') or ''
+    username = data.get('username') or ''
+
+    user, created = get_or_create_telegram_user(tg_id, first_name, last_name, username)
+    if not user:
+        return jsonify({'success': False, 'message': 'የቴሌግራም ተጠቃሚ መረጃ አልተገኘም።'}), 400
+
+    if not is_user_active(user) and not user.is_admin:
+        return jsonify({'success': False, 'message': 'መለያዎ ለጊዜው ታግዷል።'}), 403
+
+    session['user_id'] = user.id
+    return jsonify({
+        'success': True,
+        'created': created,
+        'message': (
+            f'እንኳን ደህና መጡ {user.full_name}! በቴሌግራም መለያዎ በራስ-ሰር ተመዝግበዋል።'
+            if created else
+            f'እንኳን በደህና ተመለሱ {user.full_name}!'
+        ),
+        'user': serialize_user(user)
+    })
+
 
 @app.route('/api/state')
 def api_state():
     tg_id = request.args.get('telegram_id')
-    user = get_current_user()
+    first_name = request.args.get('first_name') or ''
+    last_name = request.args.get('last_name') or ''
+    username = request.args.get('username') or ''
 
-    if not user and tg_id:
-        tg_user = User.query.filter_by(telegram_id=str(tg_id)).first()
-        if tg_user:
+    user = get_current_user()
+    auto_registered = False
+
+    if tg_id:
+        tg_user, created = get_or_create_telegram_user(tg_id, first_name, last_name, username)
+        if tg_user and (is_user_active(tg_user) or tg_user.is_admin):
             session['user_id'] = tg_user.id
             user = tg_user
+            auto_registered = created
 
     current_round = LotteryRound.query.filter_by(status='active').order_by(LotteryRound.id.desc()).first()
     if not current_round:
@@ -278,14 +377,8 @@ def api_state():
 
     return jsonify({
         'payment_accounts': PAYMENT_ACCOUNTS,
-        'user': {
-            'id': user.id,
-            'full_name': user.full_name,
-            'phone': user.phone,
-            'balance': round(float(user.balance), 2),
-            'is_admin': user.is_admin,
-            'is_active': is_user_active(user)
-        } if user else None,
+        'auto_registered': auto_registered,
+        'user': serialize_user(user),
         'round': {
             'id': current_round.id,
             'title': current_round.title,
@@ -330,10 +423,24 @@ def api_register():
     if not full_name or not phone or not password:
         return jsonify({'success': False, 'message': 'እባክዎ ሙሉ ስም፣ ስልክ ቁጥር እና የይለፍ ቃል ያስገቡ።'}), 400
 
+    clean_tg_id = str(telegram_id).strip() if telegram_id else None
+
+    # If user was already auto-registered via Telegram Mini App, upgrade/link their profile
+    current_user = get_current_user()
+    if current_user and current_user.telegram_id and str(current_user.phone).startswith('tg_'):
+        phone_owner = User.query.filter_by(phone=phone).first()
+        if phone_owner and phone_owner.id != current_user.id:
+            return jsonify({'success': False, 'message': 'ይህ ስልክ ቁጥር ቀድሞ ተመዝግቧል። እባክዎ Login ይበሉ።'}), 400
+        current_user.full_name = full_name
+        current_user.phone = phone
+        current_user.password_hash = generate_password_hash(password)
+        db.session.commit()
+        session['user_id'] = current_user.id
+        return jsonify({'success': True, 'message': f'መለያዎ በተሳካ ሁኔታ ተዘምኗል {full_name}!'})
+
     if User.query.filter_by(phone=phone).first():
         return jsonify({'success': False, 'message': 'ይህ ስልክ ቁጥር ቀድሞ ተመዝግቧል። እባክዎ Login ይበሉ።'}), 400
 
-    clean_tg_id = str(telegram_id).strip() if telegram_id else None
     if clean_tg_id and User.query.filter_by(telegram_id=clean_tg_id).first():
         clean_tg_id = None
 
@@ -372,14 +479,7 @@ def api_login():
     return jsonify({
         'success': True,
         'message': f'እንኳን በደህና ተመለሱ {user.full_name}!',
-        'user': {
-            'id': user.id,
-            'full_name': user.full_name,
-            'phone': user.phone,
-            'balance': round(float(user.balance), 2),
-            'is_admin': user.is_admin,
-            'is_active': is_user_active(user)
-        }
+        'user': serialize_user(user)
     })
 
 
